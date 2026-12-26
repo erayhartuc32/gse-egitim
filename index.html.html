@@ -1,0 +1,1686 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GSE Teknik Eğitim Platformu — V4.2</title>
+  <style>
+    :root {
+      --bg-deep: #07111f;
+      --bg-navy: #0f1e36;
+      --bg-card: #132540;
+      --bg-card-hover: #193154;
+      --bg-elevated: #1c355b;
+      --border-subtle: rgba(148, 163, 184, 0.22);
+      --border-strong: rgba(56, 189, 248, 0.42);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --sky: #38bdf8;
+      --sky-dark: #0284c7;
+      --amber: #f59e0b;
+      --amber-light: #fbbf24;
+      --emerald: #10b981;
+      --rose: #f43f5e;
+      --cyan: #22d3ee;
+      --font-scale: 1;
+      --font-stack: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --shadow-lg: 0 20px 45px -12px rgba(0, 0, 0, 0.55);
+      --header-h: 58px;
+      --footer-h: 52px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; width: 100%;
+      background: var(--bg-deep); color: var(--text-main);
+      font-family: var(--font-stack); font-size: calc(16px * var(--font-scale));
+      overflow: hidden; -webkit-font-smoothing: antialiased;
+    }
+    button, input, select { font-family: inherit; font-size: inherit; color: inherit; }
+    button { cursor: pointer; border: none; background: none; }
+    button:focus-visible, input:focus-visible, a:focus-visible { outline: 2px solid var(--amber-light); outline-offset: 2px; }
+    a { color: inherit; text-decoration: none; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(7,17,31,0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(148,163,184,0.35); border-radius: 99px; }
+
+    .app-shell { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    .progress-track { height: 3px; width: 100%; background: rgba(255,255,255,0.08); flex-shrink: 0; }
+    .progress-fill { height: 100%; width: 2%; background: linear-gradient(90deg, var(--sky), var(--cyan), var(--amber)); transition: width 0.25s ease; }
+
+    /* Topbar */
+    .topbar {
+      height: var(--header-h); background: rgba(15,30,54,0.97);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 10px; gap: 6px; flex-shrink: 0; z-index: 50;
+    }
+    .topbar-group { display: flex; align-items: center; gap: 5px; min-width: 0; }
+    .nav-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 10px; border-radius: var(--radius-sm);
+      background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle);
+      color: var(--text-main); font-size: 0.76rem; font-weight: 600; white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .nav-btn:hover { background: rgba(56,189,248,0.18); border-color: var(--border-strong); color: #fff; }
+    .nav-btn-amber { background: var(--amber); color: #07111f; border-color: var(--amber); font-weight: 800; }
+    .nav-btn-amber:hover { background: var(--amber-light); color: #07111f; }
+    .nav-btn-lab { background: rgba(56,189,248,0.11); border-color: rgba(56,189,248,0.3); color: #bae6fd; }
+    .nav-btn-lab:hover { background: rgba(56,189,248,0.24); color: #fff; }
+    .slide-counter {
+      padding: 4px 10px; border-radius: 99px; background: rgba(7,17,31,0.75);
+      border: 1px solid var(--border-subtle); font-size: 0.76rem; font-weight: 800;
+      font-variant-numeric: tabular-nums; color: var(--sky);
+    }
+    .font-ctrl { display: inline-flex; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border-subtle); }
+    .font-ctrl button { padding: 5px 8px; background: rgba(255,255,255,0.05); font-size: 0.74rem; font-weight: 700; }
+    .font-ctrl button:hover { background: rgba(255,255,255,0.15); }
+    .font-ctrl button + button { border-left: 1px solid var(--border-subtle); }
+
+    /* Workspace */
+    .workspace { flex: 1; display: flex; overflow: hidden; position: relative; }
+    .slide-viewport {
+      flex: 1; height: 100%; overflow-y: auto;
+      background:
+        radial-gradient(circle at 10% 12%, rgba(56,189,248,0.08), transparent 36%),
+        radial-gradient(circle at 88% 88%, rgba(245,158,11,0.06), transparent 35%),
+        var(--bg-deep);
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .slide-animate { animation: slideIn 0.24s ease; }
+
+    /* Drawer */
+    .drawer-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 68; display: none; }
+    .drawer-backdrop.open { display: block; }
+    .drawer {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 345px; max-width: 90vw;
+      background: var(--bg-navy); border-right: 1px solid var(--border-subtle);
+      z-index: 70; display: flex; flex-direction: column;
+      transform: translateX(-100%); transition: transform 0.24s ease; box-shadow: var(--shadow-lg);
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head { padding: 12px; border-bottom: 1px solid var(--border-subtle); display: flex; flex-direction: column; gap: 8px; }
+    .drawer-title-row { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: 0.88rem; color: var(--sky); text-transform: uppercase; }
+    .search-input {
+      width: 100%; padding: 8px 11px; border-radius: var(--radius-sm);
+      background: var(--bg-deep); border: 1px solid var(--border-subtle); color: #fff; font-size: 0.84rem; outline: none;
+    }
+    .search-input:focus { border-color: var(--sky); }
+    .drawer-list { flex: 1; overflow-y: auto; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; }
+    .drawer-cat-label { font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); padding: 9px 6px 3px; display: flex; align-items: center; gap: 6px; }
+    .drawer-item {
+      width: 100%; text-align: left; padding: 7px 9px; border-radius: var(--radius-sm);
+      display: flex; align-items: center; gap: 8px; font-size: 0.8rem; border: 1px solid transparent;
+    }
+    .drawer-item:hover { background: rgba(255,255,255,0.06); }
+    .drawer-item.active { background: rgba(56,189,248,0.18); border-color: rgba(56,189,248,0.45); }
+    .drawer-num { font-size: 0.66rem; font-weight: 900; padding: 2px 5px; border-radius: 5px; color: #07111f; flex-shrink: 0; }
+    .done-dot { margin-left: auto; color: var(--emerald); font-size: 0.78rem; font-weight: 900; }
+
+    /* Footer */
+    .footerbar {
+      height: var(--footer-h); background: rgba(15,30,54,0.97);
+      border-top: 1px solid var(--border-subtle);
+      display: flex; align-items: center; justify-content: space-between; padding: 0 14px; flex-shrink: 0;
+    }
+    .foot-btn {
+      display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: var(--radius-sm);
+      font-weight: 700; font-size: 0.84rem; background: rgba(255,255,255,0.08); border: 1px solid var(--border-subtle);
+    }
+    .foot-btn:hover:not(:disabled) { background: rgba(255,255,255,0.16); }
+    .foot-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .foot-btn-primary { background: linear-gradient(135deg, var(--sky-dark), #0369a1); border-color: rgba(56,189,248,0.45); }
+    .foot-hint { font-size: 0.72rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+    .kbd { padding: 2px 5px; border-radius: 4px; background: rgba(255,255,255,0.08); border: 1px solid var(--border-subtle); font-size: 0.68rem; }
+
+    /* Cover */
+    .cover {
+      min-height: 100%; width: 100%; position: relative; overflow: hidden;
+      display: flex; align-items: center; justify-content: center; padding: 28px 22px;
+      background: linear-gradient(135deg, #061326 0%, #0d2b4e 52%, #0a4d78 100%);
+    }
+    .cover-grid {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(to right, rgba(255,255,255,0.04) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.04) 1px, transparent 1px);
+      background-size: 46px 46px;
+    }
+    .cover-inner { position: relative; z-index: 2; max-width: 1180px; width: 100%; }
+    .badge-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 99px;
+      font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase;
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: #e0f2fe;
+    }
+    .pill-amber { background: rgba(245,158,11,0.18); border-color: rgba(245,158,11,0.5); color: #fde68a; }
+    .pill-emerald { background: rgba(16,185,129,0.18); border-color: rgba(16,185,129,0.45); color: #a7f3d0; }
+    .cover-title { font-size: clamp(2rem, 4.6vw, 3.8rem); font-weight: 900; line-height: 1.05; margin: 0 0 10px; }
+    .cover-title span { display: block; background: linear-gradient(90deg, #fde68a, #f59e0b, #7dd3fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .cover-sub { font-size: clamp(0.92rem, 1.4vw, 1.12rem); color: #cbd5e1; max-width: 780px; line-height: 1.5; margin: 0 0 20px; }
+    .cta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; }
+    .btn-cta { padding: 11px 22px; border-radius: 10px; background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #07111f; font-weight: 900; font-size: 0.92rem; }
+    .btn-ghost { padding: 11px 16px; border-radius: 10px; background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.22); color: #fff; font-weight: 700; font-size: 0.86rem; }
+    .btn-ghost:hover { background: rgba(255,255,255,0.17); }
+
+    .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 7px; margin-bottom: 20px; }
+    .cat-chip {
+      text-align: left; padding: 8px 10px; border-radius: 9px; background: rgba(7,17,31,0.58);
+      border: 1px solid rgba(255,255,255,0.14); display: flex; align-items: center; gap: 7px; font-size: 0.75rem; font-weight: 700;
+    }
+    .cat-chip:hover { background: rgba(255,255,255,0.14); }
+    .cat-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .author-bar {
+      padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.16);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .avatar {
+      width: 42px; height: 42px; border-radius: 11px; background: linear-gradient(135deg, #fbbf24, #ea580c);
+      color: #07111f; font-weight: 900; display: flex; align-items: center; justify-content: center;
+    }
+
+    /* Device Slide */
+    .slide-pad { max-width: 1240px; margin: 0 auto; padding: 16px 16px 24px; }
+    .device-card { background: var(--bg-navy); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-lg); }
+    .device-header { padding: 16px 22px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+    .device-head-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .device-num-box {
+      width: 56px; height: 56px; border-radius: 13px; background: rgba(7,17,31,0.35);
+      border: 1px solid rgba(255,255,255,0.28); display: flex; align-items: center; justify-content: center;
+      font-size: 1.55rem; font-weight: 900; color: #fff; flex-shrink: 0;
+    }
+    .device-cat-tag { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.95; }
+    .device-title { margin: 2px 0 0; font-size: clamp(1.2rem, 2.2vw, 1.7rem); font-weight: 900; color: #fff; line-height: 1.15; }
+    .device-subtitle-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 3px; }
+    .device-subtitle { font-size: 0.9rem; font-weight: 600; color: rgba(255,255,255,0.9); }
+    .speak-btn {
+      display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 99px;
+      background: rgba(7,17,31,0.42); border: 1px solid rgba(255,255,255,0.3); font-size: 0.7rem; font-weight: 700; color: #fff;
+    }
+    .speak-btn:hover { background: rgba(7,17,31,0.7); }
+    .ata-box { background: rgba(7,17,31,0.42); border: 1px solid rgba(255,255,255,0.26); border-radius: 11px; padding: 7px 12px; text-align: right; max-width: 340px; }
+    .ata-label { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+    .ata-val { font-size: 0.82rem; font-weight: 800; color: #fff; margin-top: 2px; }
+    .ata-rel { font-size: 0.68rem; color: #fde68a; font-weight: 700; margin-top: 2px; }
+
+    /* Two-tab bar inside device slide */
+    .device-tabs { display: flex; gap: 6px; padding: 10px 22px; background: rgba(7,17,31,0.45); border-bottom: 1px solid var(--border-subtle); flex-wrap: wrap; align-items: center; }
+    .dtab-btn {
+      padding: 7px 14px; border-radius: 8px; font-size: 0.8rem; font-weight: 800;
+      color: var(--text-muted); background: rgba(255,255,255,0.04); border: 1px solid var(--border-subtle);
+    }
+    .dtab-btn.active { background: var(--sky); color: #07111f; border-color: var(--sky); }
+    .dtab-done { margin-left: auto; font-size: 0.76rem; color: var(--emerald); font-weight: 700; }
+
+    .device-body { padding: 18px 22px; display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(260px, 1fr); gap: 16px; }
+    .info-col { display: flex; flex-direction: column; gap: 10px; }
+    .info-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .info-box { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 12px 14px; }
+    .info-label { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; color: var(--sky); margin: 0 0 4px; }
+    .info-text { margin: 0; font-size: 0.88rem; line-height: 1.5; color: var(--text-main); }
+
+    .eng-box {
+      background: linear-gradient(135deg, rgba(14,165,233,0.14), rgba(34,211,238,0.08));
+      border: 1px solid rgba(56,189,248,0.4); border-left: 4px solid var(--cyan);
+      border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .eng-box .info-label { color: var(--cyan); }
+    .warn-box {
+      background: rgba(244,63,94,0.11); border: 1px solid rgba(244,63,94,0.4);
+      border-left: 4px solid var(--rose); border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .warn-box .info-label { color: #fda4af; }
+    .mistake-box {
+      background: rgba(245,158,11,0.1); border: 1px solid rgba(245,158,11,0.38);
+      border-left: 4px solid var(--amber); border-radius: var(--radius-md); padding: 12px 14px;
+    }
+    .mistake-box .info-label { color: var(--amber-light); }
+
+    .side-col { display: flex; flex-direction: column; gap: 10px; }
+    .visual-card {
+      background: linear-gradient(145deg, #0b192e, #152b4a); border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md); padding: 14px; text-align: center;
+    }
+    .visual-links { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+    .photo-btn {
+      display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+      padding: 8px 10px; border-radius: 9px; background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border-strong); color: #fff; font-weight: 700; font-size: 0.78rem;
+    }
+    .photo-btn:hover { background: rgba(56,189,248,0.22); }
+    .device-footer {
+      padding: 9px 22px; background: rgba(7,17,31,0.55); border-top: 1px solid var(--border-subtle);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-size: 0.7rem; color: var(--text-muted);
+    }
+
+    /* Modals */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(3,8,18,0.84); z-index: 90; display: none; align-items: center; justify-content: center; padding: 14px; }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      width: 100%; max-width: 980px; max-height: 92vh; background: var(--bg-navy);
+      border: 1px solid var(--border-strong); border-radius: var(--radius-lg);
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: var(--shadow-lg);
+    }
+    .modal-head { padding: 13px 18px; background: rgba(7,17,31,0.72); border-bottom: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .modal-head h2 { margin: 0; font-size: 1.02rem; font-weight: 800; }
+    .modal-close { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.08); font-weight: 800; }
+    .modal-close:hover { background: var(--rose); }
+    .modal-body { padding: 16px 18px; overflow-y: auto; flex: 1; }
+
+    .tab-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .tab-btn { padding: 7px 12px; border-radius: 8px; background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); font-size: 0.78rem; font-weight: 700; color: var(--text-muted); }
+    .tab-btn.active { background: var(--sky); color: #07111f; border-color: var(--sky); }
+    table.cmp-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .cmp-table th, .cmp-table td { padding: 9px 11px; border: 1px solid var(--border-subtle); text-align: left; vertical-align: top; }
+    .cmp-table th { background: rgba(56,189,248,0.14); color: #e0f2fe; font-weight: 800; }
+
+    /* Quiz */
+    .quiz-count-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 16px 0; }
+    .quiz-count-btn {
+      padding: 18px 12px; border-radius: 12px; background: var(--bg-card); border: 1px solid var(--border-strong);
+      font-weight: 900; font-size: 1.15rem; text-align: center;
+    }
+    .quiz-count-btn:hover { background: rgba(56,189,248,0.2); }
+    .quiz-count-btn span { display: block; font-size: 0.72rem; color: var(--text-muted); font-weight: 600; margin-top: 4px; }
+    .quiz-option {
+      width: 100%; text-align: left; padding: 10px 13px; border-radius: 9px;
+      background: var(--bg-card); border: 1px solid var(--border-subtle); margin-bottom: 8px; font-size: 0.88rem;
+    }
+    .quiz-option:hover:not(:disabled) { border-color: var(--sky); background: var(--bg-card-hover); }
+    .quiz-option.correct { background: rgba(16,185,129,0.22); border-color: var(--emerald); color: #d1fae5; }
+    .quiz-option.wrong { background: rgba(244,63,94,0.2); border-color: var(--rose); color: #ffe4e6; }
+    .mode-toggle { display: inline-flex; border-radius: 9px; overflow: hidden; border: 1px solid var(--border-subtle); margin-bottom: 12px; }
+    .mode-toggle button { padding: 7px 14px; font-size: 0.78rem; font-weight: 700; background: rgba(255,255,255,0.05); }
+    .mode-toggle button.active { background: var(--amber); color: #07111f; }
+
+    /* Aircraft Map */
+    .map-wrap { background: #071426; border: 1px solid var(--border-subtle); border-radius: 14px; padding: 12px; text-align: center; }
+    .hotspot { cursor: pointer; }
+    .hotspot:hover circle { fill: #fbbf24; }
+    .map-info { margin-top: 12px; background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 12px; padding: 12px 14px; text-align: left; }
+
+    /* ATA Match */
+    .match-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; }
+    .match-btn { width: 100%; padding: 9px 11px; border-radius: 9px; background: var(--bg-card); border: 1px solid var(--border-subtle); text-align: left; font-size: 0.82rem; font-weight: 600; margin-bottom: 6px; }
+    .match-btn.selected { border-color: var(--amber); background: rgba(245,158,11,0.2); color: #fde68a; }
+    .match-btn.matched { border-color: var(--emerald); background: rgba(16,185,129,0.2); color: #a7f3d0; }
+    .match-btn.flash-wrong { border-color: var(--rose); background: rgba(244,63,94,0.25); }
+
+    /* Glossary */
+    .glossary-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 9px; margin-top: 12px; }
+    .glossary-card { background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 11px; }
+    .glossary-en { font-weight: 800; color: var(--amber-light); font-size: 0.88rem; display: flex; justify-content: space-between; align-items: center; }
+
+    /* Resume Toast */
+    .toast {
+      position: fixed; bottom: 64px; right: 16px; background: var(--bg-elevated);
+      border: 1px solid var(--sky); border-radius: 12px; padding: 9px 13px;
+      display: none; align-items: center; gap: 8px; font-size: 0.78rem; z-index: 80; box-shadow: var(--shadow-lg);
+    }
+    .toast.show { display: flex; }
+
+    @media (max-width: 920px) {
+      .device-body { grid-template-columns: 1fr; }
+      .info-grid-2 { grid-template-columns: 1fr; }
+      .match-grid { grid-template-columns: 1fr; }
+      .hide-sm { display: none !important; }
+    }
+    @media print {
+      body { overflow: visible; background: #fff; color: #000; }
+      .topbar, .footerbar, .progress-track, .drawer, .drawer-backdrop, .toast, .photo-btn { display: none !important; }
+      .app-shell, .workspace, .slide-viewport { height: auto; overflow: visible; }
+      .device-card, .info-box, .eng-box, .warn-box, .mistake-box { background: #fff !important; color: #000 !important; border-color: #999 !important; box-shadow: none !important; }
+      .info-text, .device-title, .device-subtitle { color: #000 !important; }
+    }
+  @media (max-width:600px){.topbar{height:auto;flex-wrap:wrap;padding:6px}.topbar>.topbar-group:nth-child(2){order:3;width:100%;justify-content:space-between}.foot-hint{display:none}}
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+
+    <header class="topbar" role="banner">
+      <div class="topbar-group">
+        <button id="openDrawerBtn" class="nav-btn" aria-label="İçindekiler ve arama menüsünü aç">☰ <span class="hide-sm">İçindekiler</span></button>
+        <button id="homeBtn" class="nav-btn nav-btn-amber" aria-label="Ana sayfaya dön">⌂ <span>Ana Sayfa</span></button>
+      </div>
+
+      <div class="topbar-group" style="overflow-x:auto;">
+        <button class="nav-btn nav-btn-lab" onclick="openModal('mapModal')">✈️ <span class="hide-sm">Uçak Haritası</span></button>
+        <button class="nav-btn nav-btn-lab" onclick="openModal('compareModal')">⚖️ <span class="hide-sm">Karşılaştır</span></button>
+        <button class="nav-btn nav-btn-lab" onclick="openModal('quizModal')">📝 <span class="hide-sm">Bakım Sınavı</span></button>
+        <button class="nav-btn nav-btn-lab" onclick="openModal('matchModal')">🔗 <span class="hide-sm">ATA Eşleştir</span></button>
+        <button class="nav-btn nav-btn-lab" onclick="openModal('glossaryModal')">📖 <span class="hide-sm">Sözlük</span></button>
+        <button class="nav-btn nav-btn-lab" onclick="openModal('sourcesModal')">📚 <span class="hide-sm">Kaynaklar</span></button>
+      </div>
+
+      <div class="topbar-group">
+        <span id="slideCounter" class="slide-counter" aria-live="polite">1 / 41</span>
+        <div class="font-ctrl hide-sm" aria-label="Yazı boyutu ayarı">
+          <button id="fontDownBtn" aria-label="Yazıyı küçült">A-</button>
+          <button id="fontUpBtn" aria-label="Yazıyı büyüt">A+</button>
+        </div>
+        <button id="printBtn" class="nav-btn hide-sm" title="Yazdır / PDF" aria-label="Yazdır">🖨️</button>
+        <button id="fullscreenBtn" class="nav-btn" title="Tam Ekran" aria-label="Tam ekran modu">⛶</button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <main id="slideViewport" class="slide-viewport" role="main"></main>
+    </div>
+
+    <footer class="footerbar" role="contentinfo">
+      <button id="prevBtn" class="foot-btn" aria-label="Önceki slayt">← Önceki</button>
+      <div class="foot-hint">
+        <span class="kbd">←</span><span class="kbd">→</span> Gezin · <span class="kbd">H</span> / <span class="kbd">Home</span> Ana Sayfa · <span class="kbd">Esc</span> Kapat
+      </div>
+      <button id="nextBtn" class="foot-btn foot-btn-primary" aria-label="Sonraki slayt">Sonraki →</button>
+    </footer>
+  </div>
+
+  <!-- Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop"></div>
+  <aside id="drawer" class="drawer" aria-label="Cihaz dizini">
+    <div class="drawer-head">
+      <div class="drawer-title-row">
+        <span>15 Kategori · 39 Cihaz</span>
+        <button id="closeDrawerBtn" class="modal-close" style="width:28px;height:28px;">✕</button>
+      </div>
+      <button id="drawerHomeBtn" class="nav-btn nav-btn-amber" style="justify-content:center;width:100%;padding:8px;">⌂ Ana Sayfaya Dön</button>
+      <input id="searchInput" type="text" class="search-input" placeholder="Cihaz adı, İngilizce veya ATA no ara..." aria-label="Cihaz ara" />
+    </div>
+    <div id="drawerList" class="drawer-list"></div>
+  </aside>
+
+  <!-- Resume Toast -->
+  <div id="resumeToast" class="toast" role="status">
+    <span id="resumeText"></span>
+    <button id="resumeGoBtn" class="nav-btn nav-btn-amber" style="padding:4px 9px;">Devam Et</button>
+    <button id="resumeDismissBtn" style="color:var(--text-muted);font-weight:800;">✕</button>
+  </div>
+
+  <!-- MODAL: VERSION NOTES -->
+  <div id="versionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Sürüm notları">
+    <div class="modal" style="max-width:720px;">
+      <div class="modal-head"><h2>📋 Sürüm Notları ve Değişiklik Geçmişi — V4.2</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div class="modal-body" style="font-size:0.88rem;line-height:1.58;">
+        <p><strong>V4.2 (26.12.2026)</strong></p><ul><li>Airbus A320 ve Boeing 737-800 için ayrı temsilî haritalar (B787 sekmesi kaldırıldı).</li><li>Ayrıntılı sınav raporu ve “İncelendi” onay düğmesi.</li></ul><p><strong>V4.1</strong></p><ul><li>Öğretmen Modu, mobil görünüm ve kapanış ekranı hataları giderildi.</li><li>ASU bağlantı konumu; PCA, ASU, ADTS, oksijen ve azot emniyet bilgileri, hidrolik basınç ifadesi düzeltildi.</li><li>Sınavda şık uzunlukları dengelendi, 10 soru yeni senaryolarla değiştirildi; sözlük genişletildi.</li></ul><p><strong>V4.0 (Önceki sürüm)</strong></p>
+        <ul>
+          <li><strong>Tam Çevrimdışı (Offline) Tek Dosya:</strong> Sıfır dış CDN bağımlılığıyla gömülü CSS ve vanilla JS kullanılarak yeniden oluşturuldu.</li>
+          <li><strong>ATA 100 İlişki Türü Ayrımı:</strong> 39 cihazın tamamında <em>Doğrudan sistem ilişkisi</em>, <em>Bakım işlemi ilişkisi</em>, <em>Operasyon ilişkisi</em>, <em>Dolaylı ilişki</em>, <em>Servis işlemi ve sistem ilişkisi</em> ve <em>Yer hizmetleri ekipmanı (doğrudan ATA yok)</em> ayrımları eklendi.</li>
+          <li><strong>13 Teknik Düzeltme:</strong> ASU basınç/debi/sıcaklık, Azot komponent bazlı basınç ve risk azaltma, Tripod Jack yapısal sınıflandırması, Axle Jack AMM takoz prosedürü, Towbar Tractor onaylı steering bypass yöntemleri, Towbar shear pin aşırı yük sınırlandırma, Towbarless üreticiye bağlı koruma, Hydrant Dispenser ana yakıt taşıma tankına ihtiyaç duymama, De-Icing Type IV genellikle uzun HOT, ADTS toplam–statik basınç farkı, Engine Change/Transport Stand ve Cradle farkları, TaxiBot mevcut kokpit kumandaları ve A-VDGS arıza prosedürü eksiksiz güncellendi.</li>
+          <li><strong>İnteraktif Uçak Haritası (A320 / B737 / B787):</strong> Temsili şema uyarısıyla seçilebilir uçak tipi sekmeleri.</li>
+          <li><strong>Senaryo Tabanlı 50 Soruluk Sınav:</strong> 10 / 20 / 30 / 50 soru seçimi, dengeli şık uzunlukları, Fisher–Yates soru ve şık karıştırma, Öğretmen/Öğrenci Modu ve <strong>.txt sonuç raporu indirme</strong>.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: INTERACTIVE AIRCRAFT MAP -->
+  <div id="mapModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="İnteraktif uçak haritası">
+    <div class="modal">
+      <div class="modal-head"><h2>✈️ İnteraktif Uçak Servis Noktaları Haritası (V4.2)</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div class="modal-body">
+        <p style="font-size:0.8rem;color:var(--amber-light);margin:0 0 10px;">⚠️ Temsilî, ölçeksiz üstten görünüş (burun yukarıda; uçağın sağı ekranın sağı). Kesin konumlar için AMM esas alınır.</p>
+        <div id="maps"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: COMPARE -->
+  <div id="compareModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Teknik karşılaştırma">
+    <div class="modal">
+      <div class="modal-head"><h2>⚖️ Teknik Karşılaştırma Modülü (6 Grup)</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div class="modal-body">
+        <div class="tab-row">
+          <button class="tab-btn active" onclick="switchCmp('cmp-e', this)">GPU–ASU–PCA</button>
+          <button class="tab-btn" onclick="switchCmp('cmp-j', this)">Tripod–Wing–Axle Jack</button>
+          <button class="tab-btn" onclick="switchCmp('cmp-g', this)">Oxygen–Nitrogen</button>
+          <button class="tab-btn" onclick="switchCmp('cmp-f', this)">Refueller–Hydrant</button>
+          <button class="tab-btn" onclick="switchCmp('cmp-t', this)">Towbar–Towbarless</button>
+          <button class="tab-btn" onclick="switchCmp('cmp-d', this)">De-Icing I–IV &amp; HOT</button>
+        </div>
+        <div id="cmp-e" class="cmp-panel"><table class="cmp-table">
+          <thead><tr><th>Özellik</th><th>GPU</th><th>ASU</th><th>PCA</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Enerji Türü</strong></td><td>Elektrik (AC/DC)</td><td>Yüksek debili basınçlı hava</td><td>Düşük basınçlı şartlandırılmış kabin havası</td></tr>
+            <tr><td><strong>Kapasite / Değer</strong></td><td>AC: kVA (115/200V 400Hz) · DC: A ve kW (28V)</td><td>Basınç, kütlesel debi ve sıcaklık uçak/motor tipine bağlıdır</td><td>Yüksek hacimli, düşük basınçlı hava</td></tr>
+            <tr><td><strong>Motor Start</strong></td><td>Doğrudan starter değildir (B787 gibi uçaklarda elektrikli start sistemini besler)</td><td>Evet (pnömatik starter türbinli motorlar)</td><td>Kesinlikle hayır</td></tr>
+            <tr><td><strong>ATA 100 İlişkisi</strong></td><td>ATA 24 — Doğrudan sistem ilişkisi</td><td>ATA 36 / 80 — Doğrudan sistem ilişkisi</td><td>ATA 21 — Doğrudan sistem ilişkisi</td></tr>
+          </tbody>
+        </table></div>
+        <div id="cmp-j" class="cmp-panel" style="display:none;"><table class="cmp-table">
+          <thead><tr><th>Kriko Tipi</th><th>İsimlendirme Esası</th><th>Kullanım Alanı</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Tripod Jack</strong></td><td>Yapısal tasarım (üç ayaklı)</td><td>Kullanım alanı modele bağlıdır; yalnız tam uçak kaldırmayla sınırlı değildir</td></tr>
+            <tr><td><strong>Wing Jack</strong></td><td>Kullanım yeri (kanat altı)</td><td>Aynı kriko hem Wing Jack hem Tripod Jack tanımına uyabilir</td></tr>
+            <tr><td><strong>Axle Jack</strong></td><td>Kullanım yeri (aks noktası)</td><td>Tek tekerlek/fren değişimi; takoz yerleşimi ve emniyet AMM’ye göre uygulanır</td></tr>
+          </tbody>
+        </table></div>
+        <div id="cmp-g" class="cmp-panel" style="display:none;"><table class="cmp-table">
+          <thead><tr><th>Özellik</th><th>Oxygen Service Cart</th><th>Nitrogen Service Cart</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Gaz Özelliği</strong></td><td>Yanmayı şiddetle destekler</td><td>İnert gaz; yangın ve patlama riskini azaltır (tamamen ortadan kaldırmaz)</td></tr>
+            <tr><td><strong>Kritik Emniyet</strong></td><td>Yağ/gres teması ciddi tutuşma ve şiddetli yanma riski oluşturur</td><td>Nem oranı çok düşüktür; ilgili saflık şartlarını karşılamalıdır</td></tr>
+            <tr><td><strong>ATA 100 İlişkisi</strong></td><td>ATA 35 — Doğrudan sistem ilişkisi</td><td>ATA 12 / 32 / 29 — Servis ve sistem ilişkisi</td></tr>
+          </tbody>
+        </table></div>
+        <div id="cmp-f" class="cmp-panel" style="display:none;"><table class="cmp-table">
+          <thead><tr><th>Özellik</th><th>Aircraft Refueller</th><th>Hydrant Dispenser</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Yakıt Kaynağı</strong></td><td>Kendi üzerindeki tank</td><td>İkmal için ana yakıt taşıma tankına ihtiyaç duymaz; merkezi şebekeden beslenir</td></tr>
+            <tr><td><strong>Bonding</strong></td><td colspan="2">Uçak ile yakıt ikmal ekipmanı arasında <strong>elektriksel potansiyel eşitlemesidir</strong> (Grounding/topraklama ile aynı değildir).</td></tr>
+          </tbody>
+        </table></div>
+        <div id="cmp-t" class="cmp-panel" style="display:none;"><table class="cmp-table">
+          <thead><tr><th>Özellik</th><th>Towbar + Tractor</th><th>Towbarless Tractor</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Bağlantı</strong></td><td>Uçağa özel çekme çubuğu (towbar)</td><td>Burun tekerleklerini kavrayıp kaldırır</td></tr>
+            <tr><td><strong>Aşırı Yük Koruması</strong></td><td>Shear pin (aşırı yükün uçağa aktarılmasını sınırlandırmaya yardımcı olur)</td><td>Koruma sistemleri (ör. tork sınırlama) üretici ve modele göre değişir</td></tr>
+          </tbody>
+        </table></div>
+        <div id="cmp-d" class="cmp-panel" style="display:none;"><table class="cmp-table">
+          <thead><tr><th>Sıvı Tipi</th><th>Görev</th><th>Özellik</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Type I</strong></td><td>De-Icing + sınırlı koruma</td><td>Isıtılmış düşük viskozite; buz giderme yanında sınırlı süreli buzlanma önleme koruması da sağlayabilir</td></tr>
+            <tr><td><strong>Type II / III / IV</strong></td><td>Anti-Icing</td><td>Type IV genellikle uzun koruma süresi sağlar; gerçek HOT sıvı, konsantrasyon, sıcaklık ve yağış şartlarına bağlıdır</td></tr>
+          </tbody>
+        </table>
+        <div class="eng-box" style="margin-top:10px;"><div class="info-label">Holdover Time (HOT)</div><p class="info-text">Son de-icing / anti-icing uygulamasının <strong>başlangıcından</strong> itibaren hesaplanan tahmini buzlanma önleme süresidir.</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QUIZ -->
+  <div id="quizModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Bakım sınavı">
+    <div class="modal" style="max-width:780px;">
+      <div class="modal-head"><h2>📝 Bakım ve Mühendislik Senaryo Sınavı</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div id="quizBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: ATA MATCH -->
+  <div id="matchModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="ATA 100 eşleştirme">
+    <div class="modal" style="max-width:820px;">
+      <div class="modal-head"><h2>🔗 İnteraktif ATA 100 Eşleştirme (Fisher–Yates)</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div id="matchBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: GLOSSARY -->
+  <div id="glossaryModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Havacılık sözlüğü">
+    <div class="modal">
+      <div class="modal-head"><h2>📖 Havacılık GSE Sözlüğü (EN–TR · Sesli Telaffuz)</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div class="modal-body">
+        <input id="glossarySearch" type="text" class="search-input" placeholder="Terim ara..." />
+        <div id="glossaryGrid" class="glossary-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SOURCES -->
+  <div id="sourcesModal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Kaynak merkezi">
+    <div class="modal" style="max-width:780px;">
+      <div class="modal-head"><h2>📚 Teknik Kaynak Merkezi &amp; Standartlar</h2><button class="modal-close" onclick="closeModals()">✕</button></div>
+      <div class="modal-body" style="font-size:0.88rem;line-height:1.55;">
+        <div class="info-grid-2">
+          <div class="info-box"><div class="info-label">AMM</div><p class="info-text">Aircraft Maintenance Manual — Uçak tipine özel onaylı kaldırma, çekme, servis ve test prosedürleri (ATA 07, 09, 10, 12, 21, 24, 28, 29, 30, 32, 34, 35, 36, 38, 52, 71, 80).</p></div>
+          <div class="info-box"><div class="info-label">IATA AHM &amp; IGOM</div><p class="info-text">Airport Handling Manual ve IATA Ground Operations Manual — Uluslararası yer hizmetleri ve apron emniyet standartları.</p></div>
+          <div class="info-box"><div class="info-label">ICAO Doc 10121</div><p class="info-text">Manual on Ground Handling — Küresel yer hizmetleri operasyonel emniyet ve personel eğitim çerçevesi.</p></div>
+          <div class="info-box"><div class="info-label">FAA AMT Handbooks</div><p class="info-text">Aviation Maintenance Technician Handbooks (General, Airframe, Powerplant) — Teknik eğitim referansları.</p></div>
+        </div>
+        <div class="mistake-box" style="margin-top:12px;">
+          <div class="info-label">Yazdırılabilir Öğrenci Özeti</div>
+          <p class="info-text">Bulunduğunuz cihaz slaytını veya ders notunu PDF olarak kaydetmek için üst menüdeki <strong>🖨️ Yazdır</strong> butonunu kullanabilirsiniz.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 1. HELPERS: TURKISH NORMALIZE, FISHER-YATES, SPEECH
+    function normTR(s) {
+      return String(s || "").replace(/İ/g,"i").replace(/I/g,"i").replace(/ı/g,"i")
+        .replace(/Ş/g,"s").replace(/ş/g,"s").replace(/Ğ/g,"g").replace(/ğ/g,"g")
+        .replace(/Ü/g,"u").replace(/ü/g,"u").replace(/Ö/g,"o").replace(/ö/g,"o")
+        .replace(/Ç/g,"c").replace(/ç/g,"c").toLowerCase().trim();
+    }
+    function fisherYates(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+    function speakEN(text) {
+      try {
+        if (!("speechSynthesis" in window)) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "en-US";
+        u.rate = 0.92;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // 2. 15 CATEGORIES
+    const categories = [
+      { id: "elec",    title: "Elektrik ve Güç Sistemleri",   icon: "⚡", color: "#f59e0b", grad: "linear-gradient(135deg,#d97706,#ea580c)", start: 1 },
+      { id: "pneu",    title: "Pnömatik Sistemler",           icon: "💨", color: "#fb923c", grad: "linear-gradient(135deg,#ea580c,#c2410c)", start: 2 },
+      { id: "hyd",     title: "Hidrolik Sistemler",           icon: "💧", color: "#38bdf8", grad: "linear-gradient(135deg,#0284c7,#0369a1)", start: 3 },
+      { id: "gas",     title: "Gaz Servis Sistemleri",        icon: "🧪", color: "#2dd4bf", grad: "linear-gradient(135deg,#0d9488,#0f766e)", start: 4 },
+      { id: "ac",      title: "İklimlendirme",                icon: "❄️", color: "#22d3ee", grad: "linear-gradient(135deg,#0891b2,#0e7490)", start: 6 },
+      { id: "lift",    title: "Kaldırma ve Destek",           icon: "🏗️", color: "#60a5fa", grad: "linear-gradient(135deg,#2563eb,#1d4ed8)", start: 7 },
+      { id: "move",    title: "Uçak Hareket Ettirme",         icon: "🚜", color: "#10b981", grad: "linear-gradient(135deg,#059669,#047857)", start: 12 },
+      { id: "safe",    title: "Yer Emniyeti",                 icon: "🛑", color: "#34d399", grad: "linear-gradient(135deg,#10b981,#059669)", start: 15 },
+      { id: "fuel",    title: "Yakıt İkmali",                 icon: "⛽", color: "#f43f5e", grad: "linear-gradient(135deg,#e11d48,#be123c)", start: 17 },
+      { id: "pax",     title: "Yolcu Hizmetleri",             icon: "👥", color: "#818cf8", grad: "linear-gradient(135deg,#4f46e5,#4338ca)", start: 19 },
+      { id: "cargo",   title: "Kargo ve Bagaj",               icon: "📦", color: "#fbbf24", grad: "linear-gradient(135deg,#d97706,#b45309)", start: 22 },
+      { id: "cabin",   title: "Kabin Servisleri",             icon: "🚰", color: "#06b6d4", grad: "linear-gradient(135deg,#0e7490,#155e75)", start: 28 },
+      { id: "winter",  title: "Kış Operasyonları",            icon: "🌨️", color: "#67e8f9", grad: "linear-gradient(135deg,#0284c7,#0891b2)", start: 31 },
+      { id: "maint",   title: "Bakım ve Test Ekipmanları",    icon: "🔧", color: "#a78bfa", grad: "linear-gradient(135deg,#7c3aed,#6d28d9)", start: 32 },
+      { id: "nextgen", title: "Yeni Nesil Teknolojiler",      icon: "🤖", color: "#14b8a6", grad: "linear-gradient(135deg,#0d9488,#047857)", start: 36 }
+    ];
+
+    // 3. ALL 39 DEVICES (WITH V4.2 TECHNICAL CORRECTIONS & ATA RELATION TYPES)
+    const devices = [
+      { num:"01", cat:"elec", tr:"Yer güç ünitesi", en:"Ground Power Unit (GPU)", ata:"24 - Electrical Power", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Motor ve APU çalışmadan uçak elektrik sistemlerine haricî enerji sağlar.",
+        places:"Apron, hangar, bakım park pozisyonları.",
+        ops:"Aviyonik BITE testleri, elektriksel arıza araştırması, kabin hazırlığı ve uçuş öncesi kontroller.",
+        point:"Haricî güç paneli (External Power Receptacle).",
+        principle:"Dizel jeneratör veya statik dönüştürücü ile uygun gerilim/frekansta (yaygın 115/200 V AC 400 Hz 3 faz veya 28 V DC) enerji üretir.",
+        parts:"Güç ünitesi/dönüştürücü, kontrol paneli, koruma röleleri, çok damarlı kablo ve fiş.",
+        specs:"AC GPU kapasitesi kVA; DC GPU kapasitesi akım (A) ve güç (kW) üzerinden değerlendirilir.",
+        types:"Dizel, bataryalı (e-GPU) ve köprü altı sabit statik GPU.",
+        eng:"400 Hz seçimi transformatör ve jeneratör ağırlığını ciddi şekilde azaltır. Boeing 787’de uygun haricî elektrik kaynakları uçak üzerindeki elektrikli motor çalıştırma sistemini besleyebilir; GPU doğrudan starter değildir.",
+        safety:"Gerilim, frekans, faz sırası ve kapasite uyumu; kablo hasarı ve konektör kilidi kontrol edilir.",
+        mistake:"AC ve DC kapasite birimlerini karıştırmak veya hasarlı fişle enerji vermek.",
+        q:"aircraft Ground Power Unit GPU 400Hz" },
+      { num:"02", cat:"pneu", tr:"Motor çalıştırma hava ünitesi", en:"Air Start Unit (ASU)", ata:"36 - Pneumatic; 80 - Starting", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Pnömatik starter kullanan türbin motorlarının yerde çalıştırılmasına basınçlı hava sağlar.",
+        places:"Apron, motor test alanı.",
+        ops:"APU arızalı/kullanılamazken onaylı motor çalıştırma ve starter bakım testleri.",
+        point:"HP yer hava bağlantısı (çoğunlukla alt gövdede; konum uçak tipine göre AMM’den teyit edilir).",
+        principle:"Kompresör yüksek debili hava üreterek starter türbinini döndürür ve dişli sistemiyle motor rotoruna hareket verir.",
+        parts:"Kompresör, dizel/elektrik tahrik, basınç/debi regülatörü, takviyeli hortum ve kaplin.",
+        specs:"Basınç, hava kütlesel debisi ve sıcaklık gereksinimleri uçak ve motor tipine bağlıdır.",
+        types:"Dizel motorlu, hava depolu (bottle cart) ve sabit sistemler.",
+        eng:"Sadece basınç değil, yüksek kütlesel debi gereklidir. B787 normal motor çalıştırmasında elektrikli starter-generator kullanır.",
+        safety:"Hortum basınç/debi uyumu; motor emiş/egzoz tehlike bölgeleri. Bağlantı öncesi kalıntı kabin basıncı kontrol edilir; outflow valf veya en az bir kapı açık tutulur. PCA ile karıştırılmaz.",
+        mistake:"Düşük basınçlı PCA hortumunu motor çalıştırmak için kullanmaya çalışmak.",
+        q:"aircraft Air Start Unit ASU" },
+      { num:"03", cat:"hyd", tr:"Hidrolik güç ve test ünitesi", en:"Hydraulic Ground Power Unit", ata:"29 - Hydraulic Power", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Motor çalışmadan hidrolik sistemleri besler ve fonksiyon testlerine olanak sağlar.",
+        places:"Hangar, bakım alanı.",
+        ops:"Flap, slat, spoiler, uçuş kumandaları, iniş takımı ve fren fonksiyon testleri; kaçak/arıza araştırması.",
+        point:"Onaylı basınç (pressure) ve dönüş (return) servis portları.",
+        principle:"Motor tahrikli pompa, filtreler, rezervuar ve kontrol valfleriyle ayarlanmış basınç ve debi sağlar.",
+        parts:"Pompa, rezervuar, hassas filtreler, basınç göstergeleri, kontrol valfleri ve servis hortumları.",
+        specs:"Sistem basıncı uçak tipine bağlıdır: ör. A320, B737, B777 3000 psi; A380, A350, B787 5000 psi. Test debisi ve sıvı türü (fosfat ester / hidrokarbon esaslı) AMM’ye göre seçilir.",
+        types:"Elektrikli veya dizel tahrikli mobil/sabit test arabaları.",
+        eng:"Farklı sıvı türlerinin (ör. Skydrol ile mineral yağ) karıştırılması contalarda şişme ve ağır sistem hasarı doğurur.",
+        safety:"Sıvı türü, temizlik sınıfı, basınç/debi uyumu ve hareketli yüzeylerde emniyet çevresi.",
+        mistake:"Yanlış hidrolik sıvı tipine sahip test ünitesini bağlamak.",
+        q:"aircraft hydraulic ground power unit" },
+      { num:"04", cat:"gas", tr:"Oksijen servis ünitesi", en:"Oxygen Service Cart", ata:"35 - Oxygen", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Yeniden doldurulabilir gazlı uçak oksijen sistemlerine yüksek basınçlı ikmal sağlar.",
+        places:"Hat bakım, hangar.",
+        ops:"Kokpit mürettebatı oksijen tüpleri ve varsa doldurulabilir yolcu gazlı oksijen sistemlerinin ikmali.",
+        point:"Oksijen dolum paneli veya onaylı tüp servis bağlantısı.",
+        principle:"Yüksek basınçlı oksijen tüpleri, oksijene uygun temiz regülatör ve hortumlarla kontrollü gaz transferi yapar.",
+        parts:"Oksijen tüpleri, temiz regülatör, manometreler, basınç tahliye valfi ve özel hortum.",
+        specs:"Yüksek basınçlı gaz servisi; uçak AMM limitleri esas alınır.",
+        types:"Mobil çok tüplü arabalar ve sabit dolum istasyonları.",
+        eng:"Kimyasal oksijen jeneratörleri tek kullanımlıktır ve bu cihazla doldurulmaz. Yüksek basınçlı oksijenin yağ ve gresle teması ciddi tutuşma ve şiddetli yanma riski oluşturur.",
+        safety:"Yalnız oksijen uyumlu temiz ekipman; yağ, gres ve ateş kaynakları uzak. Adyabatik ısınmaya karşı yavaş dolum; basınç, sıcaklığa göre AMM tablosundan düzeltilir.",
+        mistake:"Azot servis ekipmanı veya yağlı eldiven/bez ile oksijen servisi yapmak.",
+        q:"aircraft oxygen service cart GSE" },
+      { num:"05", cat:"gas", tr:"Azot servis ünitesi", en:"Nitrogen Service Cart", ata:"12 - Servicing; 32 - Landing Gear; 29 - Hydraulic Power", ataRel:"Servis işlemi ve sistem ilişkisi",
+        purpose:"Lastik, oleo amortisör ve uygun hidrolik akümülatörlere kuru azot ikmali sağlar.",
+        places:"Hangar, apron bakım alanı.",
+        ops:"Lastik basıncı ikmali, oleo amortisör gaz servisi ve akümülatör ön şarjı.",
+        point:"Lastik, amortisör veya akümülatör gaz servis valfi.",
+        principle:"Tüplerde depolanan kuru azot, regülatör ve gerektiğinde booster ile kontrollü aktarılır.",
+        parts:"Yüksek basınçlı azot tüpleri, çift kademeli regülatör, booster, manometre ve hortum.",
+        specs:"Basınç aralıkları komponent ve uçak tipine göre değişir; AMM değerleri esas alınır.",
+        types:"Standart mobil araba ve yüksek basınç booster’lı servis ünitesi.",
+        eng:"Kuru azotun nem oranı çok düşüktür ve ilgili saflık gerekliliklerini karşılamalıdır. İnert yapısı nedeniyle yangın ve patlama riskini azaltır; ancak tamamen ortadan kaldırmaz.",
+        safety:"Regülatör servis basıncına göre ayarlanır; aşırı basınç lastik/komponent patlamasına yol açabilir. Kapalı alanda boğulma riskine karşı havalandırma sağlanır. Oksijen ekipmanıyla karıştırılmaz.",
+        mistake:"Normal basınçlı nemli hava ile uçak lastiği veya amortisör şişirmek.",
+        q:"aircraft nitrogen service cart GSE" },
+      { num:"06", cat:"ac", tr:"Şartlandırılmış hava ünitesi", en:"Pre-Conditioned Air Unit (PCA)", ata:"21 - Air Conditioning", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Yerde kabin sıcaklığını düzenler; APU kullanım ihtiyacını azaltır.",
+        places:"Apron, yolcu köprüsü, hangar.",
+        ops:"Kabin hazırlığı, temizlik ve yolcu alımı/bekleme süresinde iklimlendirme.",
+        point:"Geniş çaplı yer iklimlendirme hava girişi.",
+        principle:"Fan ve soğutma/ısıtma eşanjörü, şartlandırılmış havayı geniş çaplı yalıtımlı hortumla kabine gönderir.",
+        parts:"Klima/ısıtıcı ünite, üfleme fanı, kontrol paneli ve geniş körüklü hortum.",
+        specs:"Düşük basınç, yüksek hacimli hava debisi.",
+        types:"Mobil çekilir/araç üstü PCA ve köprü altı sabit PCA.",
+        eng:"ASU ile temel fark: PCA iklimlendirme havası sağlar; kesinlikle motor çalıştırmak için kullanılamaz.",
+        safety:"Uçak packleri kapalı olmalı; kalıntı basınca karşı outflow valf veya en az bir kapı açık tutulur. Hortum ezilmesi, FOD, sıcaklık ve debi kontrol edilir.",
+        mistake:"Hortumu yerde bükerek veya keskin kenara yaslayarak debiyi düşürmek.",
+        q:"aircraft PCA pre-conditioned air unit" },
+      { num:"07", cat:"lift", tr:"Üç ayaklı uçak krikosu", en:"Tripod Jack", ata:"07 - Lifting and Shoring", ataRel:"Bakım işlemi ilişkisi",
+        purpose:"Uçağı onaylı kaldırma noktalarından (jack pad) güvenli şekilde kaldırır.",
+        places:"Hangar, uygun bakım alanı.",
+        ops:"Uçağın kaldırılması ve iniş takımı açma-kapama testleri.",
+        point:"AMM’de belirtilen gövde veya kanat jack pad ve adaptörü.",
+        principle:"Üç ayak yükü zemine dağıtır; hidrolik/mekanik silindir düşey kuvvet üretir.",
+        parts:"Üç ayaklı şasi, hidrolik silindir, pompa, adaptör ve mekanik emniyet sistemi.",
+        specs:"Yapısal tasarımına göre isimlendirilir; kullanım alanı kriko modeline bağlıdır.",
+        types:"Mekanik, manuel hidrolik, elektrik tahrikli hidrolik ve pnömatik-hidrolik çeşitler.",
+        eng:"Kriko modeline uygun mekanik emniyet sistemi ve üretici prosedürü esas alınmalıdır.",
+        safety:"Kapasite, zemin, ağırlık merkezi (CG), rüzgâr limitleri ve koordineli kaldırma.",
+        mistake:"Mekanik emniyet kilidini kullanmadan yalnız hidrolik basınca güvenmek.",
+        q:"aircraft tripod hydraulic jack" },
+      { num:"08", cat:"lift", tr:"Aks krikosu", en:"Axle Jack", ata:"07 - Lifting and Shoring; 32 - Landing Gear", ataRel:"Bakım işlemi ilişkisi",
+        purpose:"Tekerlek veya fren değişimi için yalnız ilgili iniş takımını kaldırır.",
+        places:"Hangar, apron bakım alanı.",
+        ops:"Tekerlek, lastik ve fren grubu değişimi; lokal iniş takımı bakımı.",
+        point:"Onaylı aks veya iniş takımı kaldırma noktası.",
+        principle:"Kompakt hidrolik silindir yükü doğrudan aks noktasına iletir.",
+        parts:"Kompakt silindir, el/pnömatik pompa, aks adaptörü ve emniyet valfi.",
+        specs:"Tüm uçağın kaldırılması amaçlanmaz.",
+        types:"Manuel hidrolik ve pnömatik-hidrolik aks krikoları.",
+        eng:"Lokal bakım için hızlı kurulum sağlar; takoz yerleşimi ve uçak emniyeti AMM prosedürüne göre sağlanır.",
+        safety:"Kapasite/adaptör uyumu; uçak hareketine karşı AMM’ye uygun emniyet.",
+        mistake:"Axle Jack’i tüm uçağı kaldırmak için kullanmaya çalışmak.",
+        q:"aircraft axle jack landing gear" },
+      { num:"09", cat:"lift", tr:"Kanat kaldırma krikosu", en:"Wing Jack", ata:"07 - Lifting and Shoring", ataRel:"Bakım işlemi ilişkisi",
+        purpose:"Uçağın kanat altındaki onaylı noktalarından kaldırılmasını sağlar.",
+        places:"Hangar, uygun bakım alanı.",
+        ops:"Tam uçak kaldırma, iniş takımı fonksiyon testleri ve yapısal bakım.",
+        point:"Kanat altı onaylı jack pad.",
+        principle:"Uygun adaptörle kanat yükünü zemine güvenle aktarır.",
+        parts:"Kriko gövdesi, silindir, emniyet somunu, adaptör başlığı.",
+        specs:"Diğer krikolarla koordineli kaldırma gerektirir.",
+        types:"Hidrolik, elektrikli veya pnömatik tahrikli kanat krikoları.",
+        eng:"Wing Jack kullanım yerine, Tripod Jack ise yapısal tasarımına göre isimlendirmedir. Aynı kriko iki tanıma da uyabilir.",
+        safety:"Kanat yapısına rastgele yük verilmez; koordinasyon ve yük limitleri izlenir.",
+        mistake:"Yanlış jack pad veya uyumsuz adaptör ile yük uygulamak.",
+        q:"aircraft wing jack tripod" },
+      { num:"10", cat:"lift", tr:"Burun kaldırma krikosu", en:"Nose Jack", ata:"07 - Lifting and Shoring", ataRel:"Bakım işlemi ilişkisi",
+        purpose:"Uçağın ön gövdesini tam kaldırma işleminde destekler ve kaldırır.",
+        places:"Hangar, onaylı ön gövde kaldırma alanı.",
+        ops:"Tam uçak kaldırmada ön gövde desteği ve iniş takımı fonksiyon testleri.",
+        point:"Ön gövde jack pad (burun aksından farklıdır).",
+        principle:"Hidrolik veya uygun mekanik düzenekle ön gövde dengesini sağlar.",
+        parts:"Gövde, silindir, pompa, denge ayakları ve adaptör.",
+        specs:"Burun iniş takımı aks krikosundan farklıdır.",
+        types:"Uçak tipine göre değişen gövde kaldırma krikoları.",
+        eng:"Ön gövde kaldırma krikosu tanımı ve bağlantı noktaları uçak tipine göre değişebilir.",
+        safety:"Ağırlık merkezi, adaptör ve kaldırma sırası AMM’ye göre belirlenir.",
+        mistake:"İniş takımı testi sırasında burun aksından kaldırmaya çalışmak.",
+        q:"aircraft nose fuselage jack" },
+      { num:"11", cat:"lift", tr:"Kuyruk destek düzeneği", en:"Tail Support", ata:"07 - Lifting and Shoring; 10 - Parking, Mooring, Storage and Return to Service", ataRel:"Bakım ve operasyon ilişkisi",
+        purpose:"Yükleme/boşaltma veya bakımda kuyruk üzerine devrilme riskini azaltır.",
+        places:"Apron, hangar, kargo yükleme alanı.",
+        ops:"Ağırlık merkezi değişiminde kuyruk devrilmesini önleme.",
+        point:"Onaylı kuyruk destek noktası.",
+        principle:"Ayarlanabilir mekanik destek, izin verilen düşey yükü zemine aktarır.",
+        parts:"Teleskopik dikme, taban ayağı, kilit pimi ve destek yastığı.",
+        specs:"Kaldırma krikosu değildir.",
+        types:"Mekanik pogo stick, ağırlıklı taban veya hidrolik denge destekleri.",
+        eng:"Tail Support uçağı kaldırmak için değil, devrilmeyi önlemek için kullanılır.",
+        safety:"Her uçakta kullanılmaz; izin verilen maksimum yük aşılmaz.",
+        mistake:"Kuyruk desteğini uçağı yukarı kaldırmak için zorlamak.",
+        q:"aircraft tail stand support pole" },
+      { num:"12", cat:"move", tr:"Çekme çubuklu uçak traktörü", en:"Towbar Tractor", ata:"09 - Towing and Taxiing", ataRel:"Operasyon ilişkisi",
+        purpose:"Uçağı park yerinden iter (pushback) veya bakım alanına çeker.",
+        places:"Apron, taksi yolları, hangar çevresi.",
+        ops:"Pushback ve onaylı uçak çekme işlemleri.",
+        point:"Towbar üzerinden burun iniş takımı çekme noktası.",
+        principle:"Dizel veya elektrikli tahrik, towbar üzerinden kuvvet aktarır.",
+        parts:"Ağır şasi, çekme pimi (hitch), kabin, fren ve iletişim donanımı.",
+        specs:"Çekme kapasitesi uçak ağırlık sınıfına göre seçilir.",
+        types:"Dizel, hibrit ve elektrikli (e-Tractor).",
+        eng:"Uçak tipine göre steering bypass pimi, kolu, anahtarı veya farklı onaylı yöntemler kullanılabilir.",
+        safety:"Çekici kapasitesi, dönüş açısı, haberleşme ve onaylı yönlendirme ayırma prosedürü.",
+        mistake:"Kokpit ile teyit almadan çekme/itme hareketine başlamak.",
+        q:"conventional aircraft pushback towbar tractor" },
+      { num:"13", cat:"move", tr:"Uçak çekme çubuğu", en:"Towbar", ata:"09 - Towing and Taxiing", ataRel:"Operasyon ilişkisi",
+        purpose:"Çekici ile uçak arasında mekanik bağlantı kurar.",
+        places:"Apron, hangar çekme operasyonları.",
+        ops:"İtme/çekme kuvveti aktarımı; uçak tipine göre başlık seçimi.",
+        point:"Burun iniş takımı çekme bağlantısı (tow fitting).",
+        principle:"Uçak tipine uygun başlık ve kilit mekanizması kuvveti iletir.",
+        parts:"Gövde tüpü, uçak başlığı (head), tekerlekler, kesme pimi (shear pin).",
+        specs:"Kesme pimi aşırı yükün uçağa aktarılmasını sınırlandırmaya yardımcı olur.",
+        types:"Sabit başlıklı ve değiştirilebilir başlıklı (multi-head).",
+        eng:"Shear pin aşırı yükü sınırlandırmaya yardımcı mekanik elemandır; hasarlı pim kesinlikle uygunsuz metalle değiştirilmez.",
+        safety:"Başlık, kilit ve doğru shear pin uyumu.",
+        mistake:"Uçak tipine uymayan towbar veya kırık/hasarlı pimle çekim yapmak.",
+        q:"aircraft towbar shear pin" },
+      { num:"14", cat:"move", tr:"Çekme çubuksuz çekici", en:"Towbarless Tractor", ata:"09 - Towing and Taxiing", ataRel:"Operasyon ilişkisi",
+        purpose:"Ayrı çekme çubuğu olmadan uçağı kavrayıp hareket ettirir.",
+        places:"Apron, hangar, uzun mesafe bakım çekimleri.",
+        ops:"Pushback ve hızlı bakım transferleri.",
+        point:"Onaylı burun tekerleği kavrama alanı.",
+        principle:"Hidrolik kavrama mekanizması burun tekerleklerini kaldırarak taşır.",
+        parts:"Kavrama/kaldırma beşiği, tork sensörleri, yüksek torklu tahrik.",
+        specs:"Koruma sistemleri (ör. tork sınırlama) üretici ve modele göre değişir.",
+        types:"Dar gövde ve geniş gövde uyumlu modeller.",
+        eng:"Ayrı towbar gerektirmez; hızlı manevra kabiliyeti sunar.",
+        safety:"Uçak tipi, tekerlek ölçüsü, yük ve dönüş limitleri.",
+        mistake:"Kavrama kilidi tam kapanmadan hareket etmek.",
+        q:"towbarless aircraft pushback tractor" },
+      { num:"15", cat:"safe", tr:"Tekerlek takozları", en:"Wheel Chocks", ata:"10 - Parking, Mooring, Storage and Return to Service", ataRel:"Operasyon ilişkisi",
+        purpose:"Park halindeki uçağın istem dışı yuvarlanmasını önler.",
+        places:"Apron, hangar, bakım parkı.",
+        ops:"Park, bakım ve yer hizmetleri sırasında istem dışı hareketi önleme.",
+        point:"Prosedürde belirtilen tekerleklerin ön/arka tarafı.",
+        principle:"Kama geometrisi ve sürtünme ile harekete direnç oluşturur.",
+        parts:"Kauçuk/kompozit kama blok, çekme ipi/kolu.",
+        specs:"Zemin ve hava koşullarına uygun kaymaz yapı.",
+        types:"Tekli, ikili ve uçak boyutuna özel ağır tip takozlar.",
+        eng:"Park freni bırakıldığında uçağı tutan temel mekanik emniyet elemanıdır.",
+        safety:"Takozlar yalnız yetkili personelin onayı ve koordinasyonuyla alınır.",
+        mistake:"Buzlu zeminde kayma kontrolü yapmadan tek takoz bırakmak.",
+        q:"aircraft wheel chocks apron" },
+      { num:"16", cat:"safe", tr:"Uçak emniyet konileri", en:"Aircraft Safety Cones", ata:"10 - Parking, Mooring, Storage and Return to Service", ataRel:"Operasyon ilişkisi",
+        purpose:"Uçak çevresindeki hassas alanları görünür kılar.",
+        places:"Apron, kanat ucu ve motor çevresi.",
+        ops:"Araç yaklaşma sınırlarını işaretleme.",
+        point:"Uçak çevresinde prosedürle belirlenen noktalar.",
+        principle:"Yüksek görünürlüklü pasif uyarı sağlar.",
+        parts:"Reflektörlü koni gövde, ağırlaştırılmış taban.",
+        specs:"Fiziksel bariyer değildir.",
+        types:"Standart apron konileri ve rüzgâr dayanımlı ağırlıklı koniler.",
+        eng:"Rüzgârda devrilip FOD oluşturmaması için ağırlıklı taban tercih edilir.",
+        safety:"Koniler fiziksel engel değildir; FOD ve rüzgâr riski izlenir.",
+        mistake:"Koni unutarak motor çalıştırma veya pushback başlatmak.",
+        q:"aircraft safety cones wingtip" },
+      { num:"17", cat:"fuel", tr:"Yakıt ikmal tankeri", en:"Aircraft Refueller", ata:"28 - Fuel; 12 - Servicing", ataRel:"Servis işlemi ve sistem ilişkisi",
+        purpose:"Kendi tankındaki havacılık yakıtını uçağa ikmal eder.",
+        places:"Apron, hidrant olmayan park pozisyonları.",
+        ops:"Uçuş öncesi ve bakım sonrası basınçlı yakıt ikmali.",
+        point:"Basınçlı yakıt ikmal paneli.",
+        principle:"Pompa, filtre/su ayrıştırıcı, sayaç ve basınç kontrolüyle yakıt aktarır.",
+        parts:"Yakıt tankı, pompa, filtre, sayaç, deadman switch, bonding kablosu.",
+        specs:"Tank hacmi ve maksimum ikmal basıncı uçak limitleriyle uyumlu olmalıdır.",
+        types:"Kamyon şasili ve yarı römork tankerler.",
+        eng:"Bonding, uçak ile yakıt ikmal ekipmanı arasında elektriksel potansiyel eşitlemesidir (Grounding/topraklama ile aynı değildir).",
+        safety:"Yakıt sınıfı, bonding, filtre/su kontrolü, yangın emniyeti.",
+        mistake:"Hortumu bağlamadan önce bonding bağlantısını yapmamak.",
+        q:"aircraft refueller fuel tanker" },
+      { num:"18", cat:"fuel", tr:"Hidrant yakıt ikmal aracı", en:"Hydrant Dispenser", ata:"28 - Fuel; 12 - Servicing", ataRel:"Servis işlemi ve sistem ilişkisi",
+        purpose:"Havalimanının yer altı şebekesinden uçağa yakıt aktarır.",
+        places:"Hidrant altyapılı terminal park pozisyonları.",
+        ops:"Merkezi şebekeden ana yakıt taşıma tankına ihtiyaç duymadan yakıt ikmali.",
+        point:"Apron hidrant kuyusu ve uçak yakıt paneli.",
+        principle:"Filtreleme, ölçüm ve basınç kontrolü ile şebeke yakıtını uçağa verir.",
+        parts:"Hidrant bağlantı kolu, filtre/su ayrıştırıcı, sayaç, ESD ve deadman switch.",
+        specs:"İkmal için ana yakıt taşıma tankına ihtiyaç duymaz; kompakt yapıdadır.",
+        types:"Kaldırılabilir platformlu ve alçak şasili modeller.",
+        eng:"Bonding, uçak ile ikmal ekipmanı arasındaki potansiyel eşitlemesidir; grounding ile aynı değildir.",
+        safety:"Bonding, basınç kontrolü, acil durdurma ve yakıt kalitesi.",
+        mistake:"Acil durdurma (ESD) ve deadman testini atlamak.",
+        q:"airport fuel hydrant dispenser truck" },
+      { num:"19", cat:"pax", tr:"Yolcu biniş köprüsü", en:"Passenger Boarding Bridge (PBB)", ata:"52 - Doors", ataRel:"Dolaylı ilişki",
+        purpose:"Terminal ile uçak kapısı arasında korunaklı geçiş sağlar.",
+        places:"Terminale bağlı park pozisyonları.",
+        ops:"Yolcu biniş ve iniş operasyonları.",
+        point:"Onaylı yolcu kapısı eşiği.",
+        principle:"Teleskopik tünel, dönme ve yükseklik ayar mekanizmalarıyla yaklaşır.",
+        parts:"Rotunda, teleskopik tünel, kabin, körük, auto-leveler sensörü.",
+        specs:"Otomatik seviyeleme sensörü yükleme sırasında uçak hareketini izler.",
+        types:"Apron drive, pedestal ve cam duvarlı köprüler.",
+        eng:"Kapı açılma yönü ve gövde açıklığı operatör tarafından sürekli gözlemlenmelidir.",
+        safety:"Kapı hareketi, gövde açıklığı ve otomatik seviyeleme kontrolü.",
+        mistake:"Auto-leveler sensörü devrede değilken uzun yükleme bekletmek.",
+        q:"passenger boarding bridge jetway" },
+      { num:"20", cat:"pax", tr:"Yolcu merdiveni", en:"Passenger Stairs", ata:"52 - Doors", ataRel:"Dolaylı ilişki",
+        purpose:"Yer seviyesinden uçak kapısına yolcu erişimi sağlar.",
+        places:"Açık park pozisyonları.",
+        ops:"Yolcu biniş/inişi ve onaylı bakım erişimi.",
+        point:"Yolcu kapısı eşiği.",
+        principle:"Çekilir veya kendinden tahrikli şaside ayarlanabilir merdiven bulunur.",
+        parts:"Şasi, teleskopik basamaklar, korkuluk, üst platform ve stabilizatörler.",
+        specs:"Dar ve geniş gövde eşik yüksekliklerine göre ayarlanabilir.",
+        types:"Çekilir, kendinden tahrikli dizel ve elektrikli modeller.",
+        eng:"Yanaşmada lastik tamponlar gövdeye baskı yapmamalıdır.",
+        safety:"Yükseklik, korkuluk, stabilizasyon ve gövde açıklığı.",
+        mistake:"Stabilizatörleri basmadan yoğun yolcu akışına izin vermek.",
+        q:"aircraft passenger stairs truck" },
+      { num:"21", cat:"pax", tr:"Erişilebilir yolcu transfer aracı", en:"Ambulift", ata:"52 - Doors", ataRel:"Dolaylı ilişki",
+        purpose:"Hareket kabiliyeti kısıtlı yolcuların güvenli transferini sağlar.",
+        places:"Apron, uygun yolcu kapısı.",
+        ops:"Tekerlekli sandalye kullanan veya merdiven kullanamayan yolcuların transferi.",
+        point:"Uygun yolcu kapısı.",
+        principle:"Kapalı kabin hidrolik kaldırma mekanizmasıyla kapı seviyesine yükselir.",
+        parts:"Kapalı kabin, hidrolik makaslı sistem, geçiş platformu, stabilizatörler.",
+        specs:"Acil manuel indirme valfi içerir.",
+        types:"Standart ve geniş gövde uyumlu ambulift araçları.",
+        eng:"İçerideki tekerlekli sandalye kilitleme rayları transfer güvenliği için kritiktir.",
+        safety:"Platform yükü, korkuluk, stabilizatör ve kapı açıklığı.",
+        mistake:"Rüzgâr limiti aşıldığında veya stabilizatör açılmadan kabini kaldırmak.",
+        q:"airport ambulift PRM lift" },
+      { num:"22", cat:"cargo", tr:"Bagaj yükleme konveyörü", en:"Belt Loader", ata:"25 - Equipment/Furnishings; 52 - Doors", ataRel:"Dolaylı ilişki",
+        purpose:"Dökme bagaj ve küçük kargoyu alt kargo kompartımanına yükler/boşaltır.",
+        places:"Apron, alt kargo kapısı önü.",
+        ops:"Bulk bagaj yükleme ve boşaltma.",
+        point:"Alt kargo kapısı eşiği.",
+        principle:"Motorlu konveyör bandı yükü eğimli yüzeyde taşır.",
+        parts:"Şasi, hidrolik bom, kauçuk bant, yan korkuluk ve tampon.",
+        specs:"Dar gövde uçakların temel yükleme aracıdır.",
+        types:"Dizel ve elektrikli (e-Belt Loader).",
+        eng:"Kapı alt kenarıyla temas riski için yumuşak tampon mesafesi korunmalıdır.",
+        safety:"Bant sıkışma noktaları, yük kapasitesi ve gövde açıklığı.",
+        mistake:"Çalışan bant üzerine el veya gevşek ekipman uzatmak.",
+        q:"aircraft belt loader baggage conveyor" },
+      { num:"23", cat:"cargo", tr:"Konteyner ve palet yükleyici", en:"High Loader", ata:"25 - Equipment/Furnishings; 52 - Doors", ataRel:"Dolaylı ilişki",
+        purpose:"ULD ve paletleri alt veya ana kargo güvertesine aktarır.",
+        places:"Geniş gövdeli ve konteynerli uçak parkları.",
+        ops:"ULD ve palet yükleme/boşaltma.",
+        point:"Kargo kapısı ve yükleme sistemi eşiği.",
+        principle:"Hidrolik platform yükü kapıya çıkarır; motorlu makaralar yatay aktarır.",
+        parts:"Ön köprü, ana platform, motorlu makaralar, kenar kilitleri, stabilizatörler.",
+        specs:"Alt güverte (lower deck) ve ana güverte (main deck) modelleri vardır.",
+        types:"7 ton, 15 ton ve üzeri ağır yük kapasiteli modeller.",
+        eng:"Yükleme sırasında uçağın ağırlık merkezi değişimleri yakından izlenmelidir.",
+        safety:"Platform kapasitesi, kilitler, yük merkezi ve kapı hizalaması.",
+        mistake:"Makaralı tabla kilitleri kapalıyken ULD’yi zorla itmek.",
+        q:"aircraft high loader cargo ULD" },
+      { num:"24", cat:"cargo", tr:"Uçak yükleme konteyneri ve paleti", en:"Unit Load Device (ULD)", ata:"25 - Equipment/Furnishings", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Bagaj ve kargoyu uçak içinde düzenli ve kilitlenebilir birimlerde taşır.",
+        places:"Kargo terminali ve uyumlu uçak kargo kompartımanı.",
+        ops:"Yük birimlendirme ve yük planına göre sabitleme.",
+        point:"Kargo tabanı kilitleri ve kılavuzları.",
+        principle:"Standart konteyner veya ağlı palet, Cargo Loading System ile bütünleşir.",
+        parts:"Alüminyum/kompozit gövde veya palet tabanı, kenar rayları, ağ ve kilit noktaları.",
+        specs:"Farklı gövde konturlarına uygun standart ölçüler.",
+        types:"Konteyner (ör. AKE/LD3) ve palet (ör. PMC).",
+        eng:"ULD bir yük birimlendirme ekipmanıdır; motorlu GSE aracı değildir.",
+        safety:"ULD tipi, kontur, hasar limitleri, ağ ve kilit uyumu.",
+        mistake:"Hasarlı kenar raylı veya yırtık ağlı ULD’yi uçağa yüklemek.",
+        q:"aircraft ULD unit load device" },
+      { num:"25", cat:"cargo", tr:"Bagaj çekme traktörü", en:"Baggage Tractor", ata:"Doğrudan ATA yok", ataRel:"Yer hizmetleri ekipmanı",
+        purpose:"Bagaj arabalarını ve ULD dolly trenlerini çeker.",
+        places:"Apron, bagaj ayrıştırma alanı.",
+        ops:"Terminal–apron arasında bagaj ve kargo treni taşıma.",
+        point:"Uçağa doğrudan bağlanmaz; arka çeki kancası.",
+        principle:"Elektrikli veya içten yanmalı tahrik ile çeki kuvveti aktarır.",
+        parts:"Şasi, tahrik motoru, çeki kancası, fren ve aydınlatma.",
+        specs:"İzin verilen maksimum vagon sayısı ve hız limitleri.",
+        types:"Elektrikli ve dizel çekiciler.",
+        eng:"Uçak altındaki dar geçişlerde hız kontrolü hayati önem taşır.",
+        safety:"Çekme kapasitesi, hız, bağlantı kilidi ve yaya güvenliği.",
+        mistake:"Görüş hattını kapatan aşırı uzun vagon treniyle manevra yapmak.",
+        q:"airport baggage tractor tug" },
+      { num:"26", cat:"cargo", tr:"Bagaj taşıma arabası", en:"Baggage Cart", ata:"Doğrudan ATA yok", ataRel:"Yer hizmetleri ekipmanı",
+        purpose:"Dökme bagajı terminal ile uçak arasında taşır.",
+        places:"Apron, bagaj alanı.",
+        ops:"Dökme bagajın ayrıştırma alanından belt loader yanına taşınması.",
+        point:"Doğrudan uçak bağlantısı yok; belt loader yanında aktarım.",
+        principle:"Pasif tekerlekli şasi ve koruyucu gövde ile taşır.",
+        parts:"Şasi, çeki oku, yan perde/kapak ve yönlendirilebilir ön aks.",
+        specs:"Açık veya yağmur korumalı kapalı tipler.",
+        types:"Tekli ve bölmeli bagaj arabaları.",
+        eng:"Arka kilit pimi diğer vagonların kopmadan taşınmasını sağlar.",
+        safety:"Yük sabitleme, perde/kapak ve çeki bağlantısı.",
+        mistake:"Kilit pimsiz vagon bağlamak.",
+        q:"airport baggage cart trailer" },
+      { num:"27", cat:"cargo", tr:"Konteyner ve palet taşıma arabası", en:"ULD Dolly", ata:"25 - Equipment/Furnishings", ataRel:"Dolaylı ilişki",
+        purpose:"ULD ve paletleri apron üzerinde taşır.",
+        places:"Kargo terminali ile high loader arası.",
+        ops:"ULD/paletin high loader’a transferi.",
+        point:"High loader makaralı tablasıyla hizalama.",
+        principle:"Makaralı/bilyalı tabla yük aktarımını kolaylaştırır.",
+        parts:"Şasi, makaralar, döner tabla (opsiyonel), durdurucu kilitler.",
+        specs:"LD3, palet veya geniş taban uyumlu.",
+        types:"Sabit ve döner tablalı (turntable) dolly.",
+        eng:"Kilitler taşıma sırasında ULD’nin kayıp düşmesini önler.",
+        safety:"ULD kilitleri, yük kapasitesi ve çeki bağlantısı.",
+        mistake:"Kilitleri açık unutarak apron üzerinde dönüş yapmak.",
+        q:"airport ULD cargo dolly" },
+      { num:"28", cat:"cabin", tr:"İkram yükleme aracı", en:"Catering Truck", ata:"25 - Equipment/Furnishings; 52 - Doors", ataRel:"Dolaylı ilişki",
+        purpose:"Yiyecek, içecek ve galley servis arabalarını taşır.",
+        places:"Apron, galley servis kapısı önü.",
+        ops:"Galley trolley ve ikram değişimi.",
+        point:"Onaylı galley servis kapısı.",
+        principle:"Hidrolik makaslı kaldırma sistemi kapalı kasayı kapı seviyesine yükseltir.",
+        parts:"Soğutmalı kasa, makaslı kaldırma sistemi, ön platform, stabilizatörler.",
+        specs:"Dar/geniş gövde ve üst güverte modelleri mevcuttur.",
+        types:"Standart hi-lift ve üst güverte ikram aracı.",
+        eng:"Kasa yüksekteyken rüzgâr ve ağırlık dengesi için stabilizatörler şarttır.",
+        safety:"Stabilizatör, platform kilidi, kapı açıklığı ve hijyen.",
+        mistake:"Stabilizatör açmadan kasayı yükseltmek.",
+        q:"aircraft catering hi-lift truck" },
+      { num:"29", cat:"cabin", tr:"İçilebilir su ikmal aracı", en:"Potable Water Service Truck", ata:"38 - Water/Waste; 12 - Servicing", ataRel:"Servis işlemi ve sistem ilişkisi",
+        purpose:"Uçağın içilebilir su tankına hijyenik su ikmali yapar.",
+        places:"Apron, potable water servis paneli.",
+        ops:"Kabin lavabo ve galley su sistemlerinin ikmali.",
+        point:"İçilebilir su servis paneli.",
+        principle:"Hijyenik tank, pompa ve temiz hortumla basınçlı su aktarır.",
+        parts:"Paslanmaz su tankı, pompa, basınç göstergesi, ayrı hijyenik hortum.",
+        specs:"Düzenli klorlama/hijyen testi gerektirir.",
+        types:"Kendinden tahrikli ve çekilir su arabaları.",
+        eng:"Atık su (lavatory) ekipmanından kesin fiziksel ve renk/etiket ayrımı zorunludur.",
+        safety:"Hijyen, temiz hortum, uygun su kalitesi.",
+        mistake:"Atık su aracıyla aynı noktaya veya kirli hortumla yanaşmak.",
+        q:"aircraft potable water service truck" },
+      { num:"30", cat:"cabin", tr:"Tuvalet atık servis aracı", en:"Lavatory Service Truck", ata:"38 - Water/Waste; 12 - Servicing", ataRel:"Servis işlemi ve sistem ilişkisi",
+        purpose:"Tuvalet atıklarını boşaltır ve servis sıvısı sağlar.",
+        places:"Apron, lavatory servis paneli.",
+        ops:"Atık tankı tahliyesi ve dezenfektan sıvı ikmali.",
+        point:"Lavatory servis paneli.",
+        principle:"Kapalı hortumla atık alınır; ayrı sistemle durulama sıvısı verilir.",
+        parts:"Atık tankı, temiz servis sıvısı tankı, pompa ve sızdırmaz kaplinler.",
+        specs:"Yüksek sızdırmazlık standardı.",
+        types:"Çekilir kart ve kamyon şasili modeller.",
+        eng:"Kaplin sızdırmazlığı yüksek irtifada ‘blue ice’ oluşum riskini önler.",
+        safety:"KKD kullanımı, sızdırmaz bağlantı ve içilebilir sudan ayrım.",
+        mistake:"Servis kapağını ve kilidi tam kapatmadan ayrılmak.",
+        q:"aircraft lavatory service truck" },
+      { num:"31", cat:"winter", tr:"Buz giderme ve önleme aracı", en:"De-Icing / Anti-Icing Truck", ata:"12 - Servicing; 30 - Ice and Rain Protection", ataRel:"Servis işlemi ve sistem ilişkisi",
+        purpose:"Buz, kar ve kırağıyı giderir; yeniden buzlanma koruması sağlar.",
+        places:"Apron veya özel de-icing pad.",
+        ops:"Uçuş öncesi buz giderme ve anti-icing uygulaması.",
+        point:"Kanat, kuyruk ve onaylı dış yüzeyler.",
+        principle:"Tank, ısıtıcı, pompa ve püskürtme bomuyla sıvı uygular.",
+        parts:"Sıvı tankları, ısıtıcı, pompa, operatör sepeti ve bom.",
+        specs:"Type I buz giderme yanında sınırlı koruma da sağlayabilir; Type IV genellikle uzun koruma sağlar.",
+        types:"Açık/kapalı kabinli tek veya çift bomlu araçlar.",
+        eng:"Gerçek Holdover Time (HOT) sıvı tipi, konsantrasyon, sıcaklık ve yağış şartlarına bağlıdır ve son uygulamanın başlangıcından itibaren hesaplanır.",
+        safety:"Sıvı tipi/oranı, sıcaklık, HOT ve pitot/statik açıklıkların korunması.",
+        mistake:"HOT süresini son püskürtmenin bitişinden itibaren başlatmak.",
+        q:"aircraft de-icing anti-icing truck" },
+      { num:"32", cat:"maint", tr:"Pitot-statik test cihazı", en:"Pitot-Static Test Set (ADTS)", ata:"34 - Navigation", ataRel:"Doğrudan sistem ilişkisi",
+        purpose:"Hava veri sistemi ve göstergelerinin doğruluğunu ve kaçaklarını test eder.",
+        places:"Hat bakım, hangar.",
+        ops:"Altimetre, hava hızı, dikey hız, ADC ve pitot-statik kaçak testleri.",
+        point:"Onaylı pitot ve statik port test adaptörleri.",
+        principle:"Hassas basınç/vakum kontrolüyle irtifa ve hız koşullarını simüle eder.",
+        parts:"Basınç/vakum pompaları, hassas sensörler, ekran ve test hortumları.",
+        specs:"Güncel kalibrasyon zorunludur.",
+        types:"Taşınabilir dijital ADTS ve laboratuvar üniteleri.",
+        eng:"Hava hızı, toplam basınç (Pitot) ile statik basınç arasındaki farktan belirlenir; statik hatta vakum irtifayı simüle eder.",
+        safety:"Pitot/statik ısıtıcıları adaptör takılmadan önce AMM’ye göre devre dışı bırakılır ve etiketlenir. Basınç/vakum ve rate limitleri izlenir; sistem ortam basıncına döndürülmeden adaptör sökülmez. Test sonunda tapa/bantlar kaldırılır.",
+        mistake:"Rate limitini aşarak hassas altimetre/ADC sensörüne zarar vermek.",
+        q:"aircraft pitot static test set ADTS" },
+      { num:"33", cat:"maint", tr:"Motor sökme ve taşıma sehpası", en:"Engine Change Stand", ata:"71 - Power Plant", ataRel:"Bakım işlemi ilişkisi",
+        purpose:"Motoru sökme, takma ve taşıma sırasında destekler.",
+        places:"Hangar, motor bakım alanı.",
+        ops:"Motor sökme/takma, hangar içi taşıma ve depolama.",
+        point:"Motor tipine özel destek bağlantı noktaları.",
+        principle:"Ayarlanabilir destek kolları ve taşıyıcı şasi yükü taşır.",
+        parts:"Cradle (beşik), base (şasi), titreşim izolatörleri, kilit pimleri.",
+        specs:"Motor ağırlık ve CG değerlerine özel sertifikalı.",
+        types:"Engine Change Stand (sökme/takma), Engine Transport Stand (uzun mesafe nakliye) ve Engine Cradle (motor taşıma beşiği).",
+        eng:"Bu üç sehpa farklı görevlere yöneliktir; nakliye sehpalarında şok/titreşim sönümleme ön plandadır.",
+        safety:"Kapasite, ağırlık merkezi ve kilit pimleri kontrolü.",
+        mistake:"Kilit pimleri takılmadan vinç yükünü bırakmak.",
+        q:"aircraft engine change stand" },
+      { num:"34", cat:"maint", tr:"Tekerlek ve fren taşıma düzeneği", en:"Wheel and Brake Dolly", ata:"32 - Landing Gear", ataRel:"Bakım işlemi ilişkisi",
+        purpose:"Ağır tekerlek ve fren gruplarının sökülüp taşınmasını kolaylaştırır.",
+        places:"İniş takımı bakım alanı, hangar.",
+        ops:"Tekerlek ve fren grubunun akstan sökülmesi, hizalanması ve taşınması.",
+        point:"Tekerlek/fren destek yüzeyi.",
+        principle:"Kaldırma ve hizalama mekanizmasıyla komponenti taşır.",
+        parts:"Tekerlekli şasi, kaldırma kolları, açı ayar vidası, emniyet kemeri.",
+        specs:"Aks krikosu değildir.",
+        types:"Tekerlek dolly, fren dolly ve kombine modeller.",
+        eng:"Ağır komponentlerin aks dişlerine zarar vermeden hizalanmasını sağlar.",
+        safety:"Yük kapasitesi, devrilme ve sıkışma riski.",
+        mistake:"Aks krikosu yerine kullanarak uçağı kaldırmaya çalışmak.",
+        q:"aircraft wheel and brake dolly" },
+      { num:"35", cat:"maint", tr:"Uçak bakım platformu", en:"Aircraft Maintenance Platform", ata:"Doğrudan ATA yok", ataRel:"Yer hizmetleri ekipmanı",
+        purpose:"Yüksekteki bakım noktalarına güvenli erişim sağlar.",
+        places:"Hangar ve uygun apron bakım alanları.",
+        ops:"Gövde, kanat, kuyruk ve motor çevresi muayene ve sökme-takma işlemleri.",
+        point:"Doğrudan uçak bağlantısı yok; yumuşak tamponlu yaklaşım.",
+        principle:"Sabit/ayarlanabilir platform, korkuluk ve kilitleme frenlerinden oluşur.",
+        parts:"Alüminyum/çelik konstrüksiyon, merdiven, korkuluk, frenli tekerlekler.",
+        specs:"Yüksekte çalışma emniyeti standartlarına uygun.",
+        types:"Mobil merdiven platform, motor platformu, tail dock.",
+        eng:"Korkulukların kapalı ve frenlerin kilitli olması zorunludur.",
+        safety:"Korkuluk, tekerlek freni, stabilizasyon ve gövde teması.",
+        mistake:"Frenleri kilitlemeden platform üzerinde çalışmak.",
+        q:"aircraft maintenance access platform" },
+      { num:"36", cat:"nextgen", tr:"Elektrikli yer destek cihazları", en:"eGSE - Electric Ground Support Equipment", ata:"Görevine göre (ör. GPU → 24, Çekici → 09)", ataRel:"Teknoloji kategorisi",
+        purpose:"Apron operasyonlarında egzoz emisyonunu ve gürültüyü azaltır.",
+        places:"Apron, hangar, şarj alanları.",
+        ops:"Elektrikli çekici, belt loader ve GPU ile yeşil apron hizmetleri.",
+        point:"Cihaz görevine göre değişir.",
+        principle:"Batarya, güç elektroniği ve elektrik motoru/dönüştürücü ile çalışır.",
+        parts:"Batarya paketi (BMS), yüksek gerilim hattı, şarj portu, kontrolcü.",
+        specs:"Termal yönetim ve şarj altyapısı uyumu.",
+        types:"e-GPU, e-Tractor, e-Belt Loader, e-Stairs.",
+        eng:"eGSE tek bir cihaz değil, elektrik tahrikli yer destek cihazlarını kapsayan bir teknoloji kategorisidir.",
+        safety:"Yüksek gerilim (HV) emniyeti, batarya yönetimi ve termal risk.",
+        mistake:"Hasarlı batarya veya uyumsuz şarj cihazıyla şarj başlatmak.",
+        q:"electric ground support equipment eGSE" },
+      { num:"37", cat:"nextgen", tr:"Yarı robotik uçak taksi çekicisi", en:"TaxiBot", ata:"09 - Towing and Taxiing", ataRel:"Operasyon ilişkisi",
+        purpose:"Ana motorlar kullanılmadan onaylı taksi operasyonuna destek olur.",
+        places:"Onaylı apron ve taksi güzergâhları.",
+        ops:"Yakıt ve emisyon azaltan motor kapalı taksi desteği.",
+        point:"Burun tekerlekleri kavrama sistemi.",
+        principle:"Sistem, pilotun mevcut burun tekerleği yönlendirme ve fren kumandalarıyla koordineli çalışır.",
+        parts:"Kavrama/kaldırma ünitesi, hibrit tahrik, sensörlü kontrol sistemi.",
+        specs:"Uçak ve havalimanı sertifikasyonu gerektirir.",
+        types:"Dar gövde ve geniş gövde uyumlu modeller.",
+        eng:"Ayrı bir kokpit kontrol donanımı değil; uçağın mevcut yönlendirme ve fren kumandalarıyla koordineli çalışan bir sistemdir.",
+        safety:"Uçak/havalimanı onayı, pilot–yer koordinasyonu.",
+        mistake:"Onaylı olmayan güzergâhta taksi hız limitini aşmak.",
+        q:"TaxiBot aircraft towing tractor" },
+      { num:"38", cat:"nextgen", tr:"Otonom bagaj çekicisi", en:"Autonomous Baggage Tractor", ata:"Doğrudan ATA yok", ataRel:"Yer hizmetleri ekipmanı",
+        purpose:"Bagaj ve kargo taşıma operasyonlarını otomatikleştirir.",
+        places:"Belirlenmiş apron ve bagaj güzergâhları.",
+        ops:"Otomatik rota üzerinde bagaj/kargo treni taşıma.",
+        point:"Uçağa doğrudan bağlanmaz; araba bağlantısı.",
+        principle:"Sensörler, konumlama ve engel algılama ile otonom hareket eder.",
+        parts:"LiDAR, kamera, radar, rota yazılımı ve acil durdurma (E-stop).",
+        specs:"İnsan gözetimi altında karma trafikte çalışır.",
+        types:"Tam otonom ve yarı otonom modlar.",
+        eng:"Çoklu yedekli engel algılama sistemleri çarpışma riskini azaltır.",
+        safety:"Engel algılama, acil durdurma ve tanımlı operasyon alanı.",
+        mistake:"Sensör camları kirliyken otonom sürüşe devam etmek.",
+        q:"autonomous baggage tractor airport" },
+      { num:"39", cat:"nextgen", tr:"Gelişmiş görsel park yönlendirme sistemi", en:"Advanced Visual Docking Guidance System (A-VDGS)", ata:"09 - Towing and Taxiing; 10 - Parking, Mooring, Storage and Return to Service", ataRel:"Dolaylı operasyon ilişkisi",
+        purpose:"Pilota park pozisyonuna yaklaşma, hizalama ve durma bilgisi verir.",
+        places:"Terminal önü uçak park pozisyonları.",
+        ops:"Merkez hattı hizalama ve hassas durma noktası gösterimi.",
+        point:"Park pozisyonu sensörleri ve pilotun gördüğü LED ekran.",
+        principle:"Lazer/3D sensörler uçak tipini, sapmayı ve kalan mesafeyi ölçer.",
+        parts:"3D lazer sensör, LED bilgi ekranı, kontrol ünitesi, acil durdurma.",
+        specs:"Hizalama okları, kalan mesafe ve STOP ikazı.",
+        types:"Lazer tabanlı ve kamera/radar tabanlı sistemler.",
+        eng:"A-VDGS mobil bir servis aracı değil, sabit yer yönlendirme sistemidir. Arıza durumunda uçak durdurulur ve onaylı alternatif yönlendirme prosedürü uygulanır.",
+        safety:"Doğru uçak tipi seçimi; arızada derhal durma ve onaylı alternatif prosedür.",
+        mistake:"Yanlış uçak tipi seçili ekrana göre park etmek.",
+        q:"A-VDGS docking guidance system airport" }
+    ];
+
+    // 4. 50 SCENARIO & BALANCED-LENGTH QUIZ QUESTIONS
+    const rawQuiz = [
+      {"cat": "Elektrik", "q": "AC GPU kapasitesi hangi birim üzerinden değerlendirilir?", "opts": ["kVA değeri üzerinden", "Beygir gücü (HP) değeri üzerinden", "PSI değeri üzerinden", "RPM değeri üzerinden"], "a": 0, "e": "AC GPU’larda görünür güç olan kVA esas alınır; DC GPU’lar ise akım (A) ve güç (kW) ile değerlendirilir."},
+      {"cat": "Elektrik", "q": "DC GPU kapasitesi hangi parametrelerle ifade edilir?", "opts": ["Sadece volt ve frekans", "Akım (A) ve güç (kW)", "Debi (L/dk) ve basınç", "Sadece kVA ve faz sırası"], "a": 1, "e": "Doğru akım (DC) güç üniteleri akım (A) ve güç (kW) üzerinden sınıflandırılır."},
+      {"cat": "Elektrik", "q": "Uçak elektrik sistemlerinde 400 Hz frekansın temel avantajı nedir?", "opts": ["Kablo çapının büyümesi", "Bileşen ağırlığının azalması", "Koruma elemanı ihtiyacının kalkması", "Motor sesinin yükselmesi"], "a": 1, "e": "Yüksek frekans trafo ve jeneratör çekirdeklerini küçülterek ciddi ağırlık tasarrufu sağlar."},
+      {"cat": "Elektrik", "q": "Boeing 787’de haricî elektrik kaynağı motor çalıştırmada nasıl rol alır?", "opts": ["Doğrudan starter olur", "Elektrikli start sistemini besler", "Pnömatik havayı soğutur", "Bleed hava ile starter'ı doğrudan döndürür"], "a": 1, "e": "GPU doğrudan starter değildir; uygun haricî güç kaynağı uçak içi elektrikli motor çalıştırma sistemini besler."},
+      {"cat": "Senaryo", "q": "GPU kablosunun konektöründe hasar tespit edilirse ne yapılmalıdır?", "opts": ["Kısmi yükle denenir", "Enerji verilmez, servisten çekilir", "Sadece DC hatta bağlanır", "Kablo gerilimsizken konektör temizlenip kullanılır"], "a": 1, "e": "Hasarlı GPU konektöründe enerji verilmez ve ekipman derhal servisten çekilir."},
+      {"cat": "Senaryo", "q": "APU arızalı B737’de pnömatik starter motorunu çalıştırmak için ne gerekir?", "opts": ["PCA ünitesi", "ASU ünitesi", "Axle Jack", "Tail Support"], "a": 1, "e": "Pnömatik starter motorları için gerekli yüksek debili hava ASU tarafından sağlanır."},
+      {"cat": "Pnömatik", "q": "ASU basınç, debi ve sıcaklık gereksinimleri neye bağlıdır?", "opts": ["Uçak ve motor tipine", "Sadece apron eğimine", "Apron rakımı ve GSE yakıt tipine", "Kabin koltuk sayısına"], "a": 0, "e": "Sabit tek bir değer yoktur; tüm parametreler uçak ve motor tipine bağlıdır."},
+      {"cat": "Senaryo", "q": "Tam kaldırmada ön gövde desteklenecek. Doğru yaklaşım hangisidir?", "opts": ["AMM'deki burun jack pad kullanılır", "Burun aksı altına axle jack yerleştirilir", "Kuyruk desteğiyle denge sağlanıp kaldırılır", "Towbar bağlantı noktasından kriko ile yüklenir"], "a": 0, "e": "Ön gövde jack pad noktası burun aksından farklıdır."},
+      {"cat": "Pnömatik", "q": "PCA ünitesi motor çalıştırmak için neden kullanılamaz?", "opts": ["Hava sıcaklığı starter için yeterince yüksek değildir", "Düşük basınçlı hava verir", "Hidrolik yağ püskürtür", "Yakıt deposu taşımaz"], "a": 1, "e": "PCA yalnızca kabin iklimlendirmesi için düşük basınçlı yüksek hacimli hava sağlar."},
+      {"cat": "Hidrolik", "q": "Modern A350/B787 uçaklarında yaygın hidrolik sistem basıncı nedir?", "opts": ["1000 psi sınıfıdır", "2000 psi sınıfıdır", "5000 psi sınıfıdır", "8000 psi sınıfıdır"], "a": 2, "e": "A350, A380 ve B787 5000 psi; A320, B737 ve B777 3000 psi kullanır."},
+      {"cat": "Hidrolik", "q": "Farklı hidrolik sıvı türlerinin karıştırılması neye yol açar?", "opts": ["Pompa ömrünü uzatır", "Ağır sistem hasarı doğurur", "Viskozitenin artmasıyla sızdırmazlığı iyileştirir", "Sıcaklığı düşürür"], "a": 1, "e": "Skydrol (fosfat ester) ile mineral esaslı yağlar asla karıştırılmamalıdır."},
+      {"cat": "Hidrolik", "q": "Hidrolik güç ve test ünitesi hangi bakım işleminde kullanılır?", "opts": ["Yakıt tankı sızdırmazlık testlerinde", "Uçuş kumanda testlerinde", "Kabin su dolumunda", "Buz giderme işleminde"], "a": 1, "e": "Flap, slat, spoiler, iniş takımı ve fren fonksiyon testlerinde kullanılır."},
+      {"cat": "Senaryo", "q": "ULD yüklü dolly çekilmeden önce hangi kontrol önceliklidir?", "opts": ["Durdurucu kilitlerin kapalılığı", "Makaraların serbest dönmeye bırakılması", "Konteyner kapısının havalandırma için açılması", "High loader platformunun en üste kaldırılması"], "a": 0, "e": "Açık kilit, dönüşte ULD'nin kayıp düşmesine yol açar."},
+      {"cat": "Senaryo", "q": "Oksijen servis hortumunda yağ kirliliği görülürse ilk işlem nedir?", "opts": ["Yağlı bölge bezle silinip dolum sürdürülür", "İşlem durdurulur, temizlenir", "Azot ile seyreltilir", "Sıcak bezle silinir"], "a": 1, "e": "İşlem derhal durdurulur ve onaylı oksijen temizliği prosedürü uygulanır."},
+      {"cat": "Gaz", "q": "Kimyasal oksijen jeneratörleri için hangisi doğrudur?", "opts": ["Azot ile doldurulur", "Tek kullanımlıktır", "Basınçlı azot tüpüyle yeniden doldurulur", "Kuru havayla şarj edilir"], "a": 1, "e": "Kimyasal oksijen jeneratörleri tek kullanımlıktır; yeniden doldurulamaz."},
+      {"cat": "Senaryo", "q": "Hidrolik akümülatör gaz ön şarjı için hangi ekipman seçilir?", "opts": ["Nitrogen Service Cart", "Oxygen Service Cart", "Pre-Conditioned Air", "Air Start Unit"], "a": 0, "e": "Hidrolik akümülatörlerin gaz ön şarjı kuru azot (Nitrogen Service Cart) ile yapılır."},
+      {"cat": "Gaz", "q": "Kuru azotun nem oranı hakkında doğru ifade hangisidir?", "opts": ["Ortam havasıyla aynı düzeyde nem taşır", "Çok düşük nem içerir", "Su buharıyla karıştırılır", "Sadece kışın kurutulur"], "a": 1, "e": "Kuru azotun nem oranı çok düşüktür ve ilgili saflık gerekliliklerini karşılamalıdır."},
+      {"cat": "Senaryo", "q": "İkram aracının kasası yükseltilmeden önce ne yapılmalıdır?", "opts": ["Stabilizatörler açılmalıdır", "Ön platform uçak kapısına dayandırılmalıdır", "Motor durdurulup el freni boşaltılmalıdır", "Kapı önceden açılıp platforma yaslanmalıdır"], "a": 0, "e": "Yüksekteki kasa için stabilizatör şarttır."},
+      {"cat": "Senaryo", "q": "Bagaj treniyle uçak çevresinde dar bir alandan geçilecektir. Doğru davranış hangisidir?", "opts": ["Hızı düşürüp açıklığı izlemek", "Gövde altından en kısa yolu kullanmak", "Vagon sayısını artırıp sefer sayısını azaltmak", "Korna çalarak sabit hızla geçişi sürdürmek"], "a": 0, "e": "Hız ve açıklık kontrolü gövde hasarını önler."},
+      {"cat": "İklimlendirme", "q": "PCA kullanımının en önemli operasyonel faydası nedir?", "opts": ["Motor devrini artırır", "APU kullanımını azaltır", "Motor bleed sistemini yerde test eder", "Frenleri soğutur"], "a": 1, "e": "Yerde kabin sıcaklığını düzenleyerek APU yakıt tüketimini ve emisyonu düşürür."},
+      {"cat": "Kaldırma", "q": "Wing Jack ve Tripod Jack arasındaki doğru ilişki nedir?", "opts": ["Tamamen farklı sistemdir", "İkisi de aynı kriko olabilir", "Wing Jack yalnız aks altında kullanılır", "İkisi de kaldırma yapamaz"], "a": 1, "e": "Wing Jack kullanım yerine, Tripod Jack ise yapısal tasarımına göre isimlendirmedir."},
+      {"cat": "Senaryo", "q": "Ana iniş takımı fren grubu değişiminde hangi ikili kullanılır?", "opts": ["Axle Jack ve Brake Dolly", "Nose Jack ve Tail Stand", "GPU ve ASU üniteleri", "PCA ve Belt Loader"], "a": 0, "e": "Aks krikosu (Axle Jack) ve Wheel/Brake Dolly birlikte kullanılır."},
+      {"cat": "Kaldırma", "q": "Tail Support ekipmanının temel görevi nedir?", "opts": ["Lastik değişiminde ana yükü taşımak", "Devrilme riskini azaltmak", "Kanat yükünü ölçmek", "Lastik basıncını almak"], "a": 1, "e": "Tail Support kaldırma krikosu değil, ağırlık merkezi kaymasında devrilmeyi önleyen destektir."},
+      {"cat": "Kaldırma", "q": "Tripod Jack’te mekanik emniyet sistemi için hangisi esastır?", "opts": ["Pompa basıncının sabit tutulması", "Üretici prosedürü ve kilit", "Lastik hava basıncı", "Tekerlek takoz sayısı"], "a": 1, "e": "Kriko modeline uygun mekanik emniyet sistemi ve üretici prosedürü esas alınmalıdır."},
+      {"cat": "Senaryo", "q": "İniş takımı açma-kapama testi için hangi ekipman gerekir?", "opts": ["Tipine uygun kaldırma krikosu", "Sadece tek aks krikosu", "Yalnızca kuyruk desteği", "Bagaj çekme traktörü"], "a": 0, "e": "Tüm uçağın tekerleklerini yerden kesen uçak tipine uygun kaldırma krikoları gerekir."},
+      {"cat": "Senaryo", "q": "Arka arkaya bağlanacak bagaj arabalarından birinde kilit pimi yoktur. Ne yapılır?", "opts": ["Araba trene bağlanmaz", "Araba trenin en arkasına bağlanıp çekilir", "Çeki oku tel ile geçici olarak sabitlenir", "Düşük hızla gidilerek bağlantı sürdürülür"], "a": 0, "e": "Uygun kilit pimi olmadan vagon kopabilir."},
+      {"cat": "Hareket", "q": "Towbar üzerindeki kesme piminin (shear pin) görevi nedir?", "opts": ["Hızı otomatik sınırlamak", "Aşırı yükü sınırlandırmak", "Fren basıncını düşürmek", "Çekme sırasında dönüş açısını sınırlamak"], "a": 1, "e": "Aşırı yükün uçağa aktarılmasını sınırlandırmaya yardımcı olur."},
+      {"cat": "Hareket", "q": "Çekme öncesi burun iniş takımında hangi yöntem uygulanır?", "opts": ["Onaylı steering bypass", "Oxygen dolum prosedürü", "Pitot-statik testi", "Holdover time hesabı"], "a": 0, "e": "Uçak tipine göre bypass pimi, kolu, anahtarı veya onaylı yöntem uygulanır."},
+      {"cat": "Hareket", "q": "Towbarless traktör uçağa nasıl bağlanır?", "opts": ["Çekme çubuğu kullanarak", "Burun tekerleğini kavrayarak", "Ana iniş takımına çubukla bağlanarak", "Arka gövdeye kancalanarak"], "a": 1, "e": "Towbarless traktör burun tekerleklerini doğrudan kavrayıp kaldırır."},
+      {"cat": "Senaryo", "q": "Bakım platformu gövdeye yaklaştırıldıktan sonra üzerine çıkmadan önce ne doğrulanır?", "opts": ["Frenler kilitli, korkuluk tamam", "Platform gövdeye sıkıca yaslanmış durumda", "Tekerlek frenleri ayar için serbest bırakılmış", "Bir korkuluk erişim kolaylığı için sökülmüş"], "a": 0, "e": "Fren ve korkuluk yüksekte çalışma emniyetinin temelidir."},
+      {"cat": "Emniyet", "q": "Park halindeki uçağın yuvarlanmasını önleyen temel ekipman hangisidir?", "opts": ["Emniyet konileri", "Tekerlek takozları", "Bagaj arabası", "Kuyruk desteği"], "a": 1, "e": "Tekerlek takozları (wheel chocks) sürtünme ve kama geometrisiyle yuvarlanmayı önler."},
+      {"cat": "Emniyet", "q": "Uçak emniyet konileri için doğru ifade hangisidir?", "opts": ["Fiziksel bir bariyerdir", "Pasif uyarı işaretidir", "Krikonun yerini tutar", "Araç girişini mekanik olarak engeller"], "a": 1, "e": "Koniler fiziksel engel değildir; rüzgârda FOD riski oluşturmamalıdır."},
+      {"cat": "Yakıt", "q": "Havacılık yakıt ikmalinde Bonding işleminin doğru tanımı nedir?", "opts": ["Uçağı yalnızca toprağa irtibatlamaktır", "Potansiyel eşitleme yapmaktır", "Yakıtı soğutma işlemidir", "Tankı basınçlandırmaktır"], "a": 1, "e": "Bonding, uçak ile yakıt ekipmanı arasında elektriksel potansiyel eşitlemesidir."},
+      {"cat": "Yakıt", "q": "Hydrant Dispenser aracı Refueller’dan nasıl ayrılır?", "opts": ["Ana taşıma tankı yoktur", "Filtre ve su ayrıştırıcı taşımaz", "Basınç kontrolü yapmaz", "Sadece yağ ikmali yapar"], "a": 0, "e": "İkmal için ana yakıt taşıma tankına ihtiyaç duymaz; merkezi şebekeden beslenir."},
+      {"cat": "Senaryo", "q": "Parktaki uçağa PCA bağlanacaktır. Hangi koşul sağlanmalıdır?", "opts": ["Packler kapalı, basınç tahliyesi açık", "Packler düşük ayarda PCA ile birlikte çalışır", "Tüm kapılar ve outflow valfler kapalı tutulur", "Hava HP bağlantısından yüksek basınçla verilir"], "a": 0, "e": "Aksi hâlde sistem hasarı veya kalıntı basınç tehlikesi oluşabilir."},
+      {"cat": "Yolcu", "q": "Yolcu biniş köprüsünde auto-leveler sensörü ne işe yarar?", "opts": ["Köprünün yatay yaklaşma hızını ayarlar", "Köprüyü kapıyla hizalar", "Bagaj ağırlığını ölçer", "Yakıt akışını keser"], "a": 1, "e": "Yükleme sırasında uçak yüksekliği değiştikçe köprüyü eşikle hizalı tutar."},
+      {"cat": "Yolcu", "q": "Hareket kabiliyeti kısıtlı yolcuları hangi araç transfer eder?", "opts": ["Ambulift aracı", "Galley tipi yüksek ikram aracı", "High Loader aracı", "Baggage Tractor"], "a": 0, "e": "Ambulift kapalı kabini hidrolik olarak yükselterek güvenli transfer sağlar."},
+      {"cat": "Senaryo", "q": "TaxiBot ile taksi sırasında yönlendirme nasıl sağlanır?", "opts": ["Pilotun mevcut kumandalarıyla", "Kokpite takılan ayrı bir joystick ile", "Yalnız yerdeki operatörün uzaktan kumandasıyla", "Diferansiyel motor itkisi kullanılarak"], "a": 0, "e": "TaxiBot mevcut burun tekeri yönlendirme ve fren kumandalarıyla koordinelidir."},
+      {"cat": "Kargo", "q": "ULD (Unit Load Device) nasıl tanımlanmalıdır?", "opts": ["Motorlu bir GSE aracıdır", "Yük birimlendirme ekipmanıdır", "Uçağa sabit monte bir yapı elemanıdır", "Sabit yönlendirme sistemidir"], "a": 1, "e": "ULD bir yük birimlendirme ekipmanıdır; motorlu GSE aracı değildir."},
+      {"cat": "Kargo", "q": "Dökme (bulk) bagajları alt kargoya hangi araç yükler?", "opts": ["High Loader", "Belt Loader", "ULD Dolly", "Catering Truck"], "a": 1, "e": "Belt Loader eğimli konveyör bandı ile dökme bagaj yükler/boşaltır."},
+      {"cat": "Kargo", "q": "ULD ve paletleri kargo güvertesine aktaran araç hangisidir?", "opts": ["Belt Loader", "High Loader", "Passenger Stairs", "Ambulift"], "a": 1, "e": "High Loader hidrolik platform ve motorlu makaralarla ULD aktarır."},
+      {"cat": "Kabin", "q": "İçilebilir su ve atık su araçları neden kesin ayrılır?", "opts": ["Basınç farkı yüzünden", "Çapraz bulaşmayı önlemek", "Tank kapasiteleri birbirinden farklı olduğundan", "Renk uyumu yüzünden"], "a": 1, "e": "Hijyen ve halk sağlığı açısından kesin fiziksel ayrım zorunludur."},
+      {"cat": "Senaryo", "q": "ADTS adaptörleri takılmadan önce hangi önlem zorunludur?", "opts": ["Prob ısıtıcıları devre dışı bırakılır", "Prob ısıtıcıları sızdırmazlık için çalıştırılır", "Statik portlar rastgele bantla tamamen kapatılır", "Test seti en yüksek rate değerine ayarlanır"], "a": 0, "e": "Isınan problar yanığa ve adaptör hasarına neden olur."},
+      {"cat": "Kış", "q": "De-Icing Type I sıvısı için doğru ifade hangisidir?", "opts": ["Sadece anti-icing yapar", "Sınırlı koruma sağlayabilir", "Yalnızca buzu eritir, koruma sağlamaz", "Motor içinde kullanılır"], "a": 1, "e": "Type I buz giderme yanında sınırlı süreli buzlanma önleme koruması da sağlayabilir."},
+      {"cat": "Kış", "q": "Holdover Time (HOT) ne zaman başlatılır?", "opts": ["Uçak kalktığı anda", "Son uygulamanın başında", "Son uygulama tamamen bittiği anda", "Motor çalıştığı anda"], "a": 1, "e": "HOT, son de-icing/anti-icing uygulamasının başlangıcından itibaren hesaplanır."},
+      {"cat": "Kış", "q": "Buz giderme ve önleme hangi ATA 100 bölümüdür?", "opts": ["ATA 12 ve ATA 30", "ATA 32 ve ATA 34", "ATA 24 ve ATA 29", "ATA 52 ve ATA 71"], "a": 0, "e": "De-icing/anti-icing işlemleri ATA 12 (Servicing) ve ATA 30 (Ice and Rain Protection) ile ilişkilidir."},
+      {"cat": "Bakım", "q": "ADTS cihazında hava hızı hangi basınç ilişkisiyle belirlenir?", "opts": ["Sadece statik vakumdan", "Toplam–statik basınç farkından", "Pitot ile kabin basıncı arasındaki farktan", "Hidrolik hat basıncından"], "a": 1, "e": "Hava hızı, toplam basınç (Pitot) ile statik basınç arasındaki farktan belirlenir."},
+      {"cat": "Senaryo", "q": "Otonom bagaj çekicisinin sensör camları kirlenmiştir. Ne yapılmalıdır?", "opts": ["Sürüş durdurulup temizlenir", "Hız artırılarak görev erkenden tamamlanır", "Yalnız GPS konumlamaya güvenilerek devam edilir", "Engel algılama kapatılıp rota sürdürülür"], "a": 0, "e": "Kirli sensör engel algılamayı zayıflatır."},
+      {"cat": "Yeni Nesil", "q": "eGSE ifadesi aşağıdakilerden hangisini tanımlar?", "opts": ["Tek bir çekici modelini", "Bir teknoloji kategorisini", "Sabit park ekranını", "Yük konteyneri tipini"], "a": 1, "e": "eGSE, elektrik tahrikli yer destek cihazlarını kapsayan bir teknoloji kategorisidir."},
+      {"cat": "Yeni Nesil", "q": "A-VDGS arızalandığında doğru operasyonel yaklaşım nedir?", "opts": ["Tahminle park tamamlanır", "Durdurulur, onaylı yöntem seçilir", "Pilot mesafeyi görsel tahmin ederek ilerler", "Koni koyup devam edilir"], "a": 1, "e": "A-VDGS arızasında uçak durdurulur ve onaylı alternatif yönlendirme prosedürü uygulanır."}
+    ];
+
+    // 5. AIRCRAFT MAP HOTSPOTS, MATCH PAIRS & GLOSSARY
+    const mapSpots = {
+      gpu: { title: "1. Burun Altı — Haricî Güç Paneli", text: "GPU (01) bağlanır. AC: kVA · DC: A ve kW.", slide: 1 },
+      adts: { title: "2. Kokpit Yanı — Pitot/Statik Portlar", text: "ADTS (32) adaptörleri ile irtifa ve hız testleri yapılır.", slide: 32 },
+      tow: { title: "3. Burun İniş Takımı — Çekme Noktası", text: "Towbar Tractor (12), Towbar (13) veya Towbarless (14) bağlanır.", slide: 12 },
+      pax: { title: "4. Sol Ön Kapı — Yolcu Erişimi", text: "Passenger Boarding Bridge (19), Stairs (20) veya Ambulift (21).", slide: 19 },
+      catering: { title: "5. Sağ Ön/Arka Kapı — İkram Servisi", text: "Catering Truck (28) galley servis kapısına yanaşır.", slide: 28 },
+      asu: { title: "6. Alt Gövde — Yüksek Basınçlı (HP) Hava Bağlantısı", text: "ASU (02) HP yer bağlantısından pnömatik sisteme hava verir; hava motor starter’ına yönlendirilir. Konum uçak tipine göre değişir (AMM).", slide: 2 },
+      pca: { title: "7. Alt Gövde — İklimlendirme Girişi", text: "PCA (06) geniş çaplı hortumla kabine şartlandırılmış hava verir.", slide: 6 },
+      fuel: { title: "8. Kanat Altı — Yakıt İkmal Paneli", text: "Refueller (17) veya Hydrant Dispenser (18) bağlanır.", slide: 17 },
+      deice: { title: "9. Kanat / Kuyruk — Buz Giderme Yüzeyi", text: "De-Icing/Anti-Icing Truck (31) Type I–IV sıvıları uygular.", slide: 31 },
+      jack: { title: "10. Kanat Altı / Aks — Kaldırma Noktaları", text: "Tripod/Wing Jack (07/09), Axle Jack (08).", slide: 7 },
+      cargo: { title: "11. Sağ Alt Kargo Kapısı", text: "Belt Loader (22) veya High Loader (23) ile ULD (24) yüklenir.", slide: 22 },
+      water: { title: "12. Arka Gövde — Su & Atık Panelleri", text: "Potable Water (29) ve Lavatory Service Truck (30).", slide: 29 },
+      tail: { title: "13. Kuyruk Altı — Destek Noktası", text: "Tail Support (11) devrilmeyi önler; kaldırma krikosu değildir.", slide: 11 }
+    };
+
+    const acMaps = {
+      A320: { name: "Airbus A320-200", tip: "M95 235 L95 215", pos: {gpu:[414,60],adts:[370,54],tow:[400,96],pax:[354,118],catering:[448,118],asu:[384,190],pca:[414,206],fuel:[575,202],deice:[180,226],jack:[325,212],cargo:[446,256],water:[386,296],tail:[400,345]}, note: {} },
+      B737: { name: "Boeing 737-800 (NG)", tip: "M95 235 L82 212", pos: {gpu:[426,66],adts:[370,56],tow:[400,100],pax:[354,118],catering:[448,118],asu:[386,206],pca:[400,176],fuel:[560,190],deice:[180,226],jack:[325,212],cargo:[446,256],water:[428,300],tail:[400,345]},
+        note: { gpu:"B737: harici güç bağlantısı ön gövdenin sağ tarafındadır.", pca:"B737: şartlandırılmış hava girişi alt gövdede, HP bağlantısının önündedir.", asu:"B737: HP bağlantısı alt gövdede, şartlandırılmış hava girişinin gerisindedir.", fuel:"B737: basınçlı ikmal paneli sağ kanat hücum kenarı altındadır.", water:"B737: su ve atık panelleri arka gövdededir; taraflarını AMM ATA 12’den doğrulayınız." } }
+    };
+    function drawMaps() {
+      document.getElementById("maps").innerHTML = Object.entries(acMaps).map(([k, m]) => {
+        const winglet = m.tip + " M705 235 L" + (k === "A320" ? "705 215" : "718 212") + (k === "A320" ? " M95 235 L95 270 M705 235 L705 270" : "");
+        const dots = Object.entries(m.pos).map(([key, [x, y]]) => `<g class="hotspot" onclick="showMapSpot('${key}','${k}')"><circle cx="${x}" cy="${y}" r="12" fill="#f59e0b"/><text x="${x}" y="${y+4}" text-anchor="middle" fill="#07111f" font-size="11" font-weight="900">${parseInt(mapSpots[key].title)}</text></g>`).join("");
+        return `<div class="map-wrap" style="margin-bottom:14px;"><svg viewBox="0 0 800 390" style="width:100%;max-width:760px;height:auto;" aria-label="${m.name} servis noktaları"><g fill="#163256" stroke="#38bdf8" stroke-width="2"><path d="M400 22 C425 22 436 55 436 95 L436 300 C436 335 415 362 400 368 C385 362 364 335 364 300 L364 95 C364 55 375 22 400 22 Z"/><path d="M364 148 L95 235 L95 256 L364 218 Z"/><path d="M436 148 L705 235 L705 256 L436 218 Z"/><path d="M372 316 L285 352 L285 365 L380 344 Z"/><path d="M428 316 L515 352 L515 365 L420 344 Z"/><rect x="255" y="155" width="38" height="62" rx="14"/><rect x="507" y="155" width="38" height="62" rx="14"/><path d="${winglet}" fill="none"/></g>${dots}</svg><div style="font-weight:800;">${m.name}</div><div id="info-${k}" class="map-info">Bir servis noktasına tıklayın (1–13).</div></div>`;
+      }).join("");
+    }
+
+    const matchPairs = [
+      { id:1, dev:"GPU (Ground Power Unit)", ata:"ATA 24 — Electrical Power" },
+      { id:2, dev:"ASU (Air Start Unit)", ata:"ATA 36 / 80 — Pneumatic / Starting" },
+      { id:3, dev:"Hydraulic Ground Power Unit", ata:"ATA 29 — Hydraulic Power" },
+      { id:4, dev:"Oxygen Service Cart", ata:"ATA 35 — Oxygen" },
+      { id:5, dev:"PCA Unit", ata:"ATA 21 — Air Conditioning" },
+      { id:6, dev:"De-Icing / Anti-Icing Truck", ata:"ATA 12 / 30 — Servicing / Ice Protection" },
+      { id:7, dev:"ADTS (Pitot-Static Test Set)", ata:"ATA 34 — Navigation" },
+      { id:8, dev:"Engine Change Stand", ata:"ATA 71 — Power Plant" }
+    ];
+
+    const glossaryTerms = [
+      {en: "HP Ground Connector", tr: "Yüksek Basınçlı Yer Bağlantısı", def: "ASU havasının uçak pnömatik sistemine verildiği bağlantı."},
+      {en: "Belly Fairing", tr: "Alt Gövde Kaportası", def: "Kanat-gövde birleşiminin altındaki aerodinamik kaporta."},
+      {en: "Outflow Valve", tr: "Kabin Hava Tahliye Valfi", def: "Kabin basıncını, dışarı atılan havayı ayarlayarak kontrol eden valf."},
+      {en: "Residual Cabin Pressure", tr: "Kalıntı Kabin Basıncı", def: "Yerde kabinde kalan fark basıncı; kapının şiddetle açılmasına neden olabilir."},
+      {en: "Pack (Air Conditioning Pack)", tr: "İklimlendirme Paketi", def: "Bleed havayı kabin için şartlandıran uçak üstü ünite."},
+      {en: "Pitot Probe Heat", tr: "Pitot Probu Isıtması", def: "Probda buzlanmayı önleyen elektrikli ısıtma; yerde yanık riski taşır."},
+      {en: "Adiabatic Heating", tr: "Adyabatik Isınma", def: "Gazın hızla sıkıştırılmasıyla sıcaklığının yükselmesi."},
+      {en: "Wheel Chocks", tr: "Tekerlek Takozları", def: "Park hâlindeki uçağın yuvarlanmasını önleyen kamalar."},
+      {en: "Tail Support", tr: "Kuyruk Desteği", def: "Kuyruk üzerine devrilmeyi önleyen destek; kriko değildir."},
+      {en: "Stabilizer (GSE)", tr: "Denge Ayağı", def: "Yükseltme yapan GSE'nin devrilmesini önleyen ayak."},
+      {en: "ATA iSpec 2200", tr: "ATA iSpec 2200 Standardı", def: "ATA Spec 100 bölüm yapısını sürdüren güncel dokümantasyon standardı."},
+      { en:"AMM", tr:"Uçak Bakım El Kitabı", def:"Aircraft Maintenance Manual; tüm onaylı bakım prosedürlerinin ana kaynağı." },
+      { en:"Bonding", tr:"Potansiyel Eşitleme", def:"Uçak ile yakıt/servis aracı arasındaki elektriksel potansiyeli eşitler; grounding ile aynı değildir." },
+      { en:"Grounding", tr:"Topraklama", def:"Statik yükü doğrudan yer/toprak hattına aktarma işlemi." },
+      { en:"Holdover Time (HOT)", tr:"Koruma / Tutunma Süresi", def:"Son de-icing/anti-icing uygulamasının başlangıcından itibaren hesaplanan tahmini süre." },
+      { en:"Shear Pin", tr:"Kesme Pimi", def:"Towbar üzerinde aşırı yükün uçağa aktarılmasını sınırlandırmaya yardımcı mekanik pim." },
+      { en:"Steering Bypass", tr:"Yönlendirme Ayırma", def:"Çekme sırasında uçak tipine göre pim, kol, anahtar veya onaylı yöntemle hidrolik yönlendirmeyi ayırma." },
+      { en:"Jack Pad", tr:"Kriko Kaldırma Noktası", def:"Uçak üzerinde kriko yükü taşımaya uygun yapısal nokta." },
+      { en:"ULD", tr:"Yük Birimlendirme Ekipmanı", def:"Unit Load Device; motorlu GSE değildir, standart konteyner veya ağlı palettir." },
+      { en:"eGSE", tr:"Elektrikli GSE Kategorisi", def:"Elektrik tahrikli yer destek cihazlarını kapsayan teknoloji kategorisi." },
+      { en:"A-VDGS", tr:"Sabit Park Yönlendirme", def:"Sensörlerle pilota hizalama ve durma bilgisi veren sabit sistem." },
+      { en:"FOD", tr:"Yabancı Madde Hasarı", def:"Motor veya uçak yapısına zarar verebilecek her türlü serbest nesne." },
+      { en:"Deadman Switch", tr:"Emniyetli Kumanda Şalteri", def:"Operatör elini bıraktığında akışı anında kesen güvenlik anahtarı." },
+      { en:"GPU (Ground Power Unit)", tr:"Yer Güç Ünitesi", def:"Motor ve APU çalışmadan uçağa haricî elektrik (AC/DC) sağlayan ünite." },
+      { en:"ASU (Air Start Unit)", tr:"Motor Çalıştırma Hava Ünitesi", def:"Pnömatik starter kullanan motorlara yüksek debili hava sağlayan ünite." },
+      { en:"PCA (Pre-Conditioned Air)", tr:"Şartlandırılmış Hava Ünitesi", def:"Yerde kabin iklimlendirmesi için düşük basınçlı, yüksek hacimli hava veren ünite." },
+      { en:"APU (Auxiliary Power Unit)", tr:"Yardımcı Güç Ünitesi", def:"Uçağın kuyruk kısmında yer alan, yerde elektrik ve pnömatik hava üreten küçük türbin motoru." },
+      { en:"ATA 100", tr:"ATA 100 Sistemi", def:"Uçak sistem ve dokümantasyonunu standart bölümlere (chapter) ayıran uluslararası sınıflandırma sistemi." },
+      { en:"Pushback", tr:"İtme", def:"Uçağın çekici araçla park pozisyonundan taksi yoluna doğru geriye itilmesi işlemi." },
+      { en:"De-Icing / Anti-Icing", tr:"Buz Giderme / Buzlanma Önleme", def:"Uçak yüzeyindeki buzun temizlenmesi ve yeniden buzlanmaya karşı koruyucu sıvı uygulanması." },
+      { en:"Pitot-Static System", tr:"Pitot-Statik Sistemi", def:"Toplam (dinamik) ve statik hava basıncını ölçerek hız, irtifa ve dikey hız bilgisi üreten sistem." },
+      { en:"Auto-Leveler", tr:"Otomatik Seviyeleme", def:"Yolcu köprüsünün yükleme sırasında uçak kapı eşiğiyle hizasını koruyan sensör sistemi." },
+      { en:"ESD (Emergency Shutdown)", tr:"Acil Durdurma", def:"Yakıt ikmali veya tehlike anında akışı derhal kesen güvenlik butonu/sistemi." }
+    ];
+
+    // 6. STATE, RENDERING & STORAGE
+    const TOTAL_SLIDES = 41;
+    let currentSlide = 0;
+    let currentDeviceTab = "basic";
+    let fontScale = 1;
+    const K_SLIDE = "gse_v4_slide";
+    const K_DONE = "gse_v4_done";
+    const K_SCORE = "gse_v4_last_score";
+
+    let doneSet = new Set();
+    try { doneSet = new Set(JSON.parse(localStorage.getItem(K_DONE) || "[]")); } catch (e) {}
+
+    const viewport = document.getElementById("slideViewport");
+    const slideCounter = document.getElementById("slideCounter");
+    const progressFill = document.getElementById("progressFill");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+
+    function getCat(id) { return categories.find(c => c.id === id) || categories[0]; }
+
+    function renderCover() {
+      let lastScoreText = "";
+      try {
+        const sc = JSON.parse(localStorage.getItem(K_SCORE) || "null");
+        if (sc) lastScoreText = "Son Sınav: %" + sc.pct + " (" + sc.correct + "/" + sc.total + ")";
+      } catch (e) {}
+      return `
+        <section class="cover slide-animate">
+          <div class="cover-grid"></div>
+          <div class="cover-inner">
+            <div class="badge-row">
+              <span class="pill pill-emerald">%100 Çevrimdışı (Offline)</span>
+              <span class="pill">15 Kategori · 39 Cihaz</span>
+              ${lastScoreText ? `<span class="pill pill-emerald">${lastScoreText}</span>` : ""}
+            </div>
+            <h1 class="cover-title">Uçak Yer Destek Cihazları (GSE) <span>Teknik Eğitim Platformu</span></h1>
+            <p class="cover-sub">İki sekmeli teknik cihaz kartları, ATA 100 ilişki türleri, A320 ve B737-800 servis noktası haritaları, sesli telaffuz ve 50 soruluk senaryo tabanlı sınav.</p>
+            <div class="cta-row">
+              <button class="btn-cta" onclick="goToSlide(1)">Sunuma Başla →</button>
+              <button class="btn-ghost" onclick="openModal('mapModal')">✈️ İnteraktif Uçak Haritası</button>
+              <button class="btn-ghost" onclick="openModal('quizModal')">📝 Bakım Sınavı (10/20/30/50)</button>
+            </div>
+            <div class="cat-grid">
+              ${categories.map(c => `
+                <button class="cat-chip" onclick="goToSlide(${c.start})">
+                  <span class="cat-dot" style="background:${c.color}"></span>
+                  <span>${c.icon} ${c.title}</span>
+                </button>
+              `).join("")}
+            </div>
+            <div class="author-bar">
+              <div style="display:flex;align-items:center;gap:12px;">
+                <div class="avatar">EH</div>
+                <div>
+                  <div style="font-size:0.68rem;color:#94a3b8;font-weight:700;text-transform:uppercase;">Hazırlayan</div>
+                  <div style="font-size:0.96rem;font-weight:800;color:#fff;">Eray Hartuç | Uçak Bakım Öğretmeni</div>
+                </div>
+              </div>
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span class="pill">Tamamlanan: ${doneSet.size} / 39 cihaz</span>
+                <span style="font-size:0.7rem;color:rgba(148,163,184,0.65);font-weight:700;letter-spacing:0.04em;cursor:pointer;" onclick="openModal('versionModal')" title="Sürüm Notları">V4.2</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderDevice(d) {
+      const cat = getCat(d.cat);
+      const qImg = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(d.q);
+      const qAtt = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(d.q + " connected aircraft apron");
+      const qPanel = "https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(d.q + " control panel connection");
+      const qVid = "https://www.youtube.com/results?search_query=" + encodeURIComponent(d.q + " operation");
+      const safeEn = d.en.replace(/'/g, "");
+
+      return `
+        <div class="slide-pad slide-animate">
+          <article class="device-card">
+            <div class="device-header" style="background:${cat.grad};">
+              <div class="device-head-left">
+                <div class="device-num-box">${d.num}</div>
+                <div style="min-width:0;">
+                  <div class="device-cat-tag">${cat.icon} ${cat.title}</div>
+                  <h2 class="device-title">${d.tr}</h2>
+                  <div class="device-subtitle-row">
+                    <span class="device-subtitle">${d.en}</span>
+                    <button class="speak-btn" onclick="speakEN('${safeEn}')" aria-label="İngilizce adı sesli oku">🔊 Dinle</button>
+                  </div>
+                </div>
+              </div>
+              <div class="ata-box">
+                <div class="ata-label">İlgili ATA 100 Bölümü ve İlişki Türü</div>
+                <div class="ata-val">${d.ata}</div>
+                <div class="ata-rel">${d.ataRel}</div>
+              </div>
+            </div>
+
+            <div class="device-tabs" role="tablist">
+              <button class="dtab-btn ${currentDeviceTab==='basic'?'active':''}" onclick="setDeviceTab('basic')" role="tab">📌 Temel Bilgiler</button>
+              <button class="dtab-btn ${currentDeviceTab==='tech'?'active':''}" onclick="setDeviceTab('tech')" role="tab">⚙️ Ayrıntılı Teknik Bilgiler</button>
+              <button class="dtab-btn ${doneSet.has(currentSlide)?'active':''}" onclick="toggleDone()">${doneSet.has(currentSlide)?'✓ İncelendi':'☐ İncelendi olarak işaretle'} (${doneSet.size}/39)</button>
+            </div>
+
+            <div class="device-body">
+              <div class="info-col">
+                ${currentDeviceTab === "basic" ? `
+                  <div class="info-box"><div class="info-label">Kullanım Amacı</div><p class="info-text" style="font-weight:600;">${d.purpose}</p></div>
+                  <div class="info-grid-2">
+                    <div class="info-box"><div class="info-label">Kullanıldığı Yerler</div><p class="info-text">${d.places}</p></div>
+                    <div class="info-box"><div class="info-label">Uçak Üzerindeki Bağlantı Noktası</div><p class="info-text">${d.point}</p></div>
+                  </div>
+                  <div class="info-box"><div class="info-label">Kullanıldığı Bakım ve Operasyon İşlemleri</div><p class="info-text">${d.ops}</p></div>
+                  <div class="eng-box"><div class="info-label">💡 Hızlı Teknik Not</div><p class="info-text">${d.eng}</p></div>
+                ` : `
+                  <div class="info-box"><div class="info-label">Çalışma Prensibi</div><p class="info-text">${d.principle}</p></div>
+                  <div class="info-grid-2">
+                    <div class="info-box"><div class="info-label">Ana Bileşenler</div><p class="info-text">${d.parts}</p></div>
+                    <div class="info-box"><div class="info-label">Teknik Özellikler</div><p class="info-text">${d.specs}</p></div>
+                  </div>
+                  <div class="info-grid-2">
+                    <div class="info-box"><div class="info-label">Cihaz Çeşitleri</div><p class="info-text">${d.types}</p></div>
+                    <div class="info-box"><div class="info-label">Teknik Kaynaklar</div><p class="info-text">${d.ata === "Doğrudan ATA yok" ? "Üretici GSE el kitabı" : "AMM (" + d.ata + ")"}, IATA AHM/IGOM, ICAO Doc 10121, FAA AMT Handbooks</p></div>
+                  </div>
+                  <div class="eng-box"><div class="info-label">⚙️ Mühendislik Bilgisi</div><p class="info-text">${d.eng}</p></div>
+                  <div class="warn-box"><div class="info-label">⚠️ Emniyet Tedbirleri</div><p class="info-text">${d.safety}</p></div>
+                  <div class="mistake-box"><div class="info-label">❗ Sık Yapılan Hatalar</div><p class="info-text">${d.mistake}</p></div>
+                `}
+              </div>
+
+              <div class="side-col">
+                <div class="visual-card">
+                  <div style="font-size:2.4rem;">${cat.icon}</div>
+                  <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;font-weight:800;margin-top:4px;">Görsel &amp; Video Merkezi · #${d.num}</div>
+                  <div class="visual-links">
+                    <a href="${qImg}" target="_blank" rel="noopener noreferrer" class="photo-btn">📷 Gerçek Cihaz Görünümü →</a>
+                    <a href="${qAtt}" target="_blank" rel="noopener noreferrer" class="photo-btn">✈️ Uçağa Bağlı Görünüm →</a>
+                    <a href="${qPanel}" target="_blank" rel="noopener noreferrer" class="photo-btn">🔌 Bağlantı / Kontrol Paneli →</a>
+                    <a href="${qVid}" target="_blank" rel="noopener noreferrer" class="photo-btn">🎬 Çalışma Videoları →</a>
+                  </div>
+                  <p style="font-size:0.66rem;color:var(--text-muted);margin:8px 0 0;">Dış görsel/video bağlantıları internet gerektirir.</p>
+                </div>
+                <div class="warn-box">
+                  <div class="info-label">⚠️ Özet Emniyet Uyarısı</div>
+                  <p class="info-text">${d.safety}</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="device-footer">
+              <span>GSE Teknik Eğitim Platformu V4.2 · Eray Hartuç · ATA 100 uçak sistemleri sınıflandırmasıdır (GSE sınıflandırması değildir; ATA Spec 100’ün güncel devamı iSpec 2200’dür).</span>
+              <span>AMM ve onaylı prosedürler esastır.</span>
+            </div>
+          </article>
+        </div>
+      `;
+    }
+
+    function renderClosing() {
+      return `
+        <div class="slide-pad slide-animate">
+          <article class="device-card">
+            <div class="device-header" style="background:linear-gradient(135deg,#0f172a,#1e3a5f);">
+              <div class="device-head-left">
+                <div class="device-num-box">★</div>
+                <div>
+                  <div class="device-cat-tag">Kapanış ve Doğrulama</div>
+                  <h2 class="device-title">${doneSet.size >= 39 ? 'Tebrikler — 39 Cihaz Tamamlandı' : 'Kapanış — ' + (39 - doneSet.size) + ' cihaz henüz incelenmedi'}</h2>
+                  <p class="device-subtitle">Teknik Referanslar ve Ölçme-Değerlendirme</p>
+                </div>
+              </div>
+            </div>
+            <div style="padding:22px;">
+              <p class="info-text" style="color:var(--text-muted);margin-bottom:16px;">İncelediğiniz cihaz sayısı: <strong style="color:var(--emerald);">${doneSet.size} / 39</strong>. Tüm teknik veriler eğitim amaçlıdır; gerçek bakımda güncel AMM, üretici kılavuzu ve işletme prosedürleri esas alınır.</p>
+              <div class="cta-row">
+                <button class="btn-cta" onclick="openModal('quizModal')">📝 10 / 20 / 30 / 50 Soruluk Sınava Başla</button>
+                <button class="btn-ghost" onclick="openModal('mapModal')">✈️ İnteraktif Uçak Haritası</button>
+                <button class="btn-ghost" onclick="goToSlide(0)">⌂ Ana Sayfaya Dön</button>
+              </div>
+            </div>
+          </article>
+        </div>
+      `;
+    }
+
+    function toggleDone() {
+      doneSet.has(currentSlide) ? doneSet.delete(currentSlide) : doneSet.add(currentSlide);
+      try { localStorage.setItem(K_DONE, JSON.stringify([...doneSet])); } catch (e) {}
+      renderSlide();
+    }
+    function setDeviceTab(t) { currentDeviceTab = t; renderSlide(); }
+
+    function renderSlide() {
+      if (currentSlide === 0) viewport.innerHTML = renderCover();
+      else if (currentSlide >= 1 && currentSlide <= 39) {
+                viewport.innerHTML = renderDevice(devices[currentSlide - 1]);
+      } else viewport.innerHTML = renderClosing();
+
+      viewport.scrollTop = 0;
+      slideCounter.textContent = (currentSlide + 1) + " / " + TOTAL_SLIDES;
+      progressFill.style.width = (((currentSlide + 1) / TOTAL_SLIDES) * 100) + "%";
+      prevBtn.disabled = currentSlide === 0;
+      nextBtn.disabled = currentSlide === TOTAL_SLIDES - 1;
+      try { localStorage.setItem(K_SLIDE, String(currentSlide)); } catch (e) {}
+      renderDrawer(document.getElementById("searchInput").value);
+    }
+
+    function goToSlide(idx) {
+      if (idx < 0 || idx >= TOTAL_SLIDES) return;
+      currentSlide = idx;
+      currentDeviceTab = "basic";
+      renderSlide();
+      closeDrawer();
+    }
+
+    // Drawer
+    const drawer = document.getElementById("drawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    function openDrawer() { drawer.classList.add("open"); drawerBackdrop.classList.add("open"); }
+    function closeDrawer() { drawer.classList.remove("open"); drawerBackdrop.classList.remove("open"); }
+    function renderDrawer(filter = "") {
+      const q = normTR(filter);
+      let html = "";
+      if (!q) {
+        categories.forEach(c => {
+          const list = devices.filter(d => d.cat === c.id);
+          html += `<div class="drawer-cat-label">${c.icon} ${c.title}</div>`;
+          list.forEach(d => {
+            const idx = Number(d.num);
+            html += `<button class="drawer-item ${currentSlide===idx?'active':''}" onclick="goToSlide(${idx})"><span class="drawer-num" style="background:${c.color}">${d.num}</span><span>${d.tr}</span>${doneSet.has(idx)?'<span class="done-dot">✓</span>':''}</button>`;
+          });
+        });
+      } else {
+        const list = devices.filter(d => normTR(d.num + " " + d.tr + " " + d.en + " " + d.ata + " " + d.ataRel + " " + getCat(d.cat).title).includes(q));
+        html = list.map(d => {
+          const c = getCat(d.cat), idx = Number(d.num);
+          return `<button class="drawer-item ${currentSlide===idx?'active':''}" onclick="goToSlide(${idx})"><span class="drawer-num" style="background:${c.color}">${d.num}</span><span>${d.tr} <small style="color:var(--text-muted)">(${d.ata})</small></span></button>`;
+        }).join("") || `<div style="padding:14px;text-align:center;color:var(--text-muted);font-size:0.82rem;">Eşleşen cihaz bulunamadı.</div>`;
+      }
+      document.getElementById("drawerList").innerHTML = html;
+    }
+
+    // Modals
+    function openModal(id) {
+      closeModals();
+      document.getElementById(id).classList.add("open");
+      if (id === "mapModal") drawMaps();
+      if (id === "quizModal") renderQuizSetup();
+      if (id === "matchModal") startMatch();
+      if (id === "glossaryModal") renderGlossary("");
+    }
+    function closeModals() { document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("open")); }
+    function switchCmp(id, btn) {
+      document.querySelectorAll(".cmp-panel").forEach(p => p.style.display = "none");
+      document.getElementById(id).style.display = "block";
+      btn.parentElement.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+    }
+    function showMapSpot(key, k) {
+      const t = mapSpots[key];
+      document.getElementById("info-" + k).innerHTML = `<strong>${t.title}</strong><p style="margin:4px 0 8px;font-size:0.84rem;color:var(--text-muted);">${t.text} ${acMaps[k].note[key] || ""}</p><button class="btn-cta" style="padding:7px 14px;font-size:0.8rem;" onclick="closeModals();goToSlide(${t.slide});">Cihaz Slaytına Git →</button>`;
+    }
+
+    // 7. QUIZ ENGINE (10 / 20 / 30 / 50 + FISHER-YATES + EXPORT .TXT)
+    let teacherMode = false, quizSet = [], qIdx = 0, qWrong = [], qScore = 0, qAnswered = false;
+    let lastMissedCats = [];
+    let studentName = "", studentClass = "";
+
+    function exportQuizReport() {
+      const total = quizSet.length;
+      const pct = Math.round((qScore / total) * 100);
+      const txt = [
+        "GSE Teknik Eğitim Platformu V4.2 — Sınav Sonuç Raporu",
+        "Hazırlayan: Eray Hartuç | Uçak Bakım Öğretmeni",
+        "Ad Soyad: " + (studentName || "-"),
+        "Sınıf: " + (studentClass || "-"),
+        "Tarih: " + new Date().toLocaleString("tr-TR"),
+        "--------------------------------------------------",
+        "Toplam Soru: " + total,
+        "Doğru Sayısı: " + qScore,
+        "Yanlış Sayısı: " + (total - qScore),
+        "Başarı Yüzdesi: %" + pct,
+        "Tekrar Önerilen Konular: " + (lastMissedCats.length ? lastMissedCats.join(", ") : "Yok (Tam başarı)"),
+        ...qWrong.map((w, i) => `\n${i + 1}) [${w.cat}] ${w.q}\n   Verilen cevap: ${w.chosen}\n   Doğru cevap: ${w.opts[w.a]}\n   Açıklama: ${w.e}`),
+        "\nBu rapor öz değerlendirme amaçlıdır; resmî not belgesi değildir."
+      ].join("\n");
+      const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "GSE_V4_2_Sinav_Raporu.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function renderQuizSetup() {
+      document.getElementById("quizBody").innerHTML = `
+        <div style="text-align:center;">
+          <p style="color:var(--text-muted);font-size:0.9rem;margin-top:0;">50 soruluk dengeli şıklı havuzdan Fisher–Yates algoritması ile hem sorular hem şıklar rastgele karıştırılır.</p>
+          <div class="mode-toggle" role="group" aria-label="Sınav modu">
+            <button class="${!teacherMode?'active':''}" onclick="teacherMode=false;renderQuizSetup();">👨‍🎓 Öğrenci Modu</button>
+            <button class="${teacherMode?'active':''}" onclick="teacherMode=true;renderQuizSetup();">👨‍🏫 Öğretmen Modu (Cevaplı)</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap;"><input class="search-input" style="flex:2;min-width:180px" placeholder="Ad Soyad" value="${studentName.replace(/"/g,'&quot;')}" oninput="studentName=this.value"><input class="search-input" style="flex:1;min-width:100px" placeholder="Sınıf" value="${studentClass.replace(/"/g,'&quot;')}" oninput="studentClass=this.value"></div>
+          <div class="quiz-count-grid">
+            ${[10,20,30,50].map(n => `<button class="quiz-count-btn" onclick="startQuiz(${n})">${n} Soru<span>${n===50?'Tüm Havuz':'Rastgele Seçim'}</span></button>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function startQuiz(count) {
+      quizSet = fisherYates(rawQuiz).slice(0, count).map(q => {
+        const correctText = q.opts[q.a];
+        const shuffledOpts = fisherYates(q.opts);
+        return { cat: q.cat, q: q.q, opts: shuffledOpts, a: shuffledOpts.indexOf(correctText), e: q.e };
+      });
+      qIdx = 0; qScore = 0; qWrong = []; qAnswered = false; lastMissedCats = [];
+      renderQuizQ();
+    }
+
+    function renderQuizQ() {
+      const body = document.getElementById("quizBody");
+      if (qIdx >= quizSet.length && teacherMode) {
+        body.innerHTML = `<div style="text-align:center;padding:12px;"><p><strong>Cevaplı inceleme tamamlandı.</strong> Bu modda puan hesaplanmaz ve kaydedilmez.</p><button class="btn-cta" onclick="renderQuizSetup()">Yeni Sınav Seç</button></div>`;
+        return;
+      }
+      if (qIdx >= quizSet.length) {
+        const pct = Math.round((qScore / quizSet.length) * 100);
+        try { localStorage.setItem(K_SCORE, JSON.stringify({ pct, correct: qScore, total: quizSet.length })); } catch (e) {}
+        lastMissedCats = [...new Set(qWrong.map(w => w.cat))];
+        body.innerHTML = `
+          <div style="text-align:center;padding:12px;">
+            <div style="font-size:2.8rem;font-weight:900;color:${pct>=70?'var(--emerald)':'var(--amber)'};">%${pct}</div>
+            <p><strong>${quizSet.length}</strong> sorudan <strong style="color:var(--emerald);">${qScore} doğru</strong>, <strong style="color:var(--rose);">${qWrong.length} yanlış</strong>.</p>
+            ${lastMissedCats.length ? `<p style="font-size:0.84rem;color:var(--amber-light);">Tekrar önerilen konular: <strong>${lastMissedCats.join(", ")}</strong></p>` : `<p style="color:var(--emerald);font-weight:700;">Tüm kategorilerde mükemmel başarı!</p>`}
+            <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:10px;">
+              <button class="btn-cta" onclick="renderQuizSetup()">Yeni Sınav Seç</button>
+              <button class="btn-ghost" onclick="exportQuizReport()">📥 Sonucu İndir (.txt)</button>
+            </div>
+          </div>
+          ${qWrong.length ? `<div style="margin-top:14px;"><h4>Yanlış Yapılan Soruların İncelemesi</h4>${qWrong.map(w => `<div class="warn-box" style="margin-bottom:8px;"><div class="info-label">${w.cat}</div><p class="info-text"><strong>${w.q}</strong><br>Doğru: <span style="color:var(--emerald);">${w.opts[w.a]}</span><br><small>${w.e}</small></p></div>`).join("")}</div>` : ""}
+        `;
+        return;
+      }
+      const item = quizSet[qIdx];
+      body.innerHTML = `
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;color:var(--text-muted);margin-bottom:8px;font-weight:700;">
+          <span>Soru ${qIdx + 1} / ${quizSet.length} · ${item.cat}</span>
+          <span>${teacherMode ? 'Öğretmen Modu' : 'Doğru: ' + qScore}</span>
+        </div>
+        <h3 style="margin:0 0 12px;font-size:1.02rem;line-height:1.45;">${item.q}</h3>
+        <div>
+          ${item.opts.map((o, i) => `<button class="quiz-option ${teacherMode && i===item.a ? 'correct' : ''}" onclick="answerQ(${i}, this)">${String.fromCharCode(65+i)}) ${o}</button>`).join("")}
+        </div>
+        <div id="qExp">
+          ${teacherMode ? `<div class="eng-box"><div class="info-label">Öğretmen Açıklaması</div><p class="info-text">${item.e}</p></div><div style="text-align:right;margin-top:10px;"><button class="btn-cta" style="padding:8px 16px;" onclick="qIdx++;renderQuizQ();">Sonraki →</button></div>` : ""}
+        </div>
+      `;
+    }
+
+    function answerQ(choice, btn) {
+      if (teacherMode || qAnswered) return;
+      qAnswered = true;
+      const item = quizSet[qIdx];
+      const all = document.querySelectorAll(".quiz-option");
+      all.forEach((b, i) => { b.disabled = true; if (i === item.a) b.classList.add("correct"); });
+      if (choice === item.a) qScore++;
+      else { btn.classList.add("wrong"); qWrong.push({ ...item, chosen: item.opts[choice] }); }
+      document.getElementById("qExp").innerHTML = `<div class="eng-box"><div class="info-label">Açıklama</div><p class="info-text">${item.e}</p></div><div style="text-align:right;margin-top:10px;"><button class="btn-cta" style="padding:8px 16px;" onclick="qIdx++;qAnswered=false;renderQuizQ();">${qIdx+1<quizSet.length?'Sonraki Soru →':'Sonucu Gör →'}</button></div>`;
+    }
+
+    // 8. ATA MATCH GAME (FISHER-YATES)
+    let selDev = null, mIds = new Set(), mAtas = [];
+    function startMatch() { selDev = null; mIds = new Set(); mAtas = fisherYates(matchPairs); renderMatch(); }
+    function renderMatch() {
+      const done = mIds.size === matchPairs.length;
+      document.getElementById("matchBody").innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;"><span style="font-size:0.84rem;color:var(--text-muted);">Soldan cihazı, sağdan ATA 100 bölümünü eşleştirin.</span><span class="pill pill-emerald">${mIds.size}/${matchPairs.length}</span></div>
+        ${done ? `<div class="eng-box" style="margin-top:10px;text-align:center;"><strong>Tüm eşleştirmeler tamamlandı!</strong> <button class="btn-cta" style="margin-left:8px;padding:6px 12px;" onclick="startMatch()">Yeniden Oyna</button></div>` : ""}
+        <div class="match-grid">
+          <div>${matchPairs.map(p => `<button class="match-btn ${mIds.has(p.id)?'matched':''} ${selDev===p.id?'selected':''}" ${mIds.has(p.id)?'disabled':''} onclick="selDev=${p.id};renderMatch();">${p.dev}</button>`).join("")}</div>
+          <div>${mAtas.map(p => `<button class="match-btn ${mIds.has(p.id)?'matched':''}" ${mIds.has(p.id)?'disabled':''} onclick="checkMatch(${p.id}, this)">${p.ata}</button>`).join("")}</div>
+        </div>
+      `;
+    }
+    function checkMatch(id, btn) {
+      if (selDev === null) return;
+      if (selDev === id) { mIds.add(id); selDev = null; renderMatch(); }
+      else { btn.classList.add("flash-wrong"); setTimeout(() => btn.classList.remove("flash-wrong"), 400); }
+    }
+
+    // 9. GLOSSARY
+    function renderGlossary(f) {
+      const q = normTR(f);
+      const list = glossaryTerms.filter(t => !q || normTR(t.en + " " + t.tr + " " + t.def).includes(q));
+      document.getElementById("glossaryGrid").innerHTML = list.map(t => `
+        <div class="glossary-card">
+          <div class="glossary-en"><span>${t.en}</span><button class="speak-btn" onclick="speakEN('${t.en.replace(/'/g,"")}')">🔊</button></div>
+          <div style="font-weight:700;font-size:0.82rem;margin:2px 0;">${t.tr}</div>
+          <div style="font-size:0.78rem;color:var(--text-muted);line-height:1.45;">${t.def}</div>
+        </div>
+      `).join("");
+    }
+
+    // 10. EVENTS & INIT
+    document.getElementById("openDrawerBtn").onclick = openDrawer;
+    document.getElementById("closeDrawerBtn").onclick = closeDrawer;
+    drawerBackdrop.onclick = closeDrawer;
+    document.getElementById("homeBtn").onclick = () => goToSlide(0);
+    document.getElementById("drawerHomeBtn").onclick = () => goToSlide(0);
+    prevBtn.onclick = () => goToSlide(currentSlide - 1);
+    nextBtn.onclick = () => goToSlide(currentSlide + 1);
+    document.getElementById("searchInput").oninput = e => renderDrawer(e.target.value);
+    document.getElementById("glossarySearch").oninput = e => renderGlossary(e.target.value);
+    document.getElementById("printBtn").onclick = () => window.print();
+    document.getElementById("fontUpBtn").onclick = () => { fontScale = Math.min(1.25, +(fontScale + 0.08).toFixed(2)); document.documentElement.style.setProperty("--font-scale", fontScale); };
+    document.getElementById("fontDownBtn").onclick = () => { fontScale = Math.max(0.84, +(fontScale - 0.08).toFixed(2)); document.documentElement.style.setProperty("--font-scale", fontScale); };
+    document.getElementById("fullscreenBtn").onclick = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
+
+    document.addEventListener("keydown", e => {
+      if (["INPUT","TEXTAREA"].includes(document.activeElement?.tagName)) return;
+      if (e.key === "Escape") { closeModals(); closeDrawer(); return; }
+      if (document.querySelector(".modal-overlay.open")) return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") goToSlide(currentSlide + 1);
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") goToSlide(currentSlide - 1);
+      else if (e.key === "Home" || e.key === "h" || e.key === "H") goToSlide(0);
+      else if (e.key === "End") goToSlide(TOTAL_SLIDES - 1);
+    });
+
+    let tx0 = 0, ty0 = 0;
+    viewport.addEventListener("touchstart", e => { tx0 = e.changedTouches[0].clientX; ty0 = e.changedTouches[0].clientY; }, { passive: true });
+    viewport.addEventListener("touchend", e => {
+      const dx = tx0 - e.changedTouches[0].clientX, dy = ty0 - e.changedTouches[0].clientY;
+      if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) goToSlide(dx > 0 ? currentSlide + 1 : currentSlide - 1);
+    }, { passive: true });
+
+    document.querySelectorAll(".modal-overlay").forEach(o => o.addEventListener("click", e => { if (e.target === o) closeModals(); }));
+
+    renderSlide();
+    try {
+      const saved = Number(localStorage.getItem(K_SLIDE));
+      if (saved > 0 && saved < TOTAL_SLIDES) {
+        const toast = document.getElementById("resumeToast");
+        document.getElementById("resumeText").textContent = "Son kalınan slayt: " + (saved + 1) + "/" + TOTAL_SLIDES;
+        toast.classList.add("show");
+        document.getElementById("resumeGoBtn").onclick = () => { goToSlide(saved); toast.classList.remove("show"); };
+        document.getElementById("resumeDismissBtn").onclick = () => toast.classList.remove("show");
+      }
+    } catch (e) {}
+  </script>
+</body>
+</html>
